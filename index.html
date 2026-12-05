@@ -171,7 +171,7 @@ select{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:
       <h2>Default timer</h2>
       <div class="st"><span>Work</span><div class="ctl"><button class="ib" data-act="step" data-k="w" data-d="-1" aria-label="Less work time">−</button><input class="tv" id="vW" data-k="w" inputmode="text" autocomplete="off" aria-label="Work time"><button class="ib" data-act="step" data-k="w" data-d="1" aria-label="More work time">+</button></div></div>
       <div class="st"><span>Rest</span><div class="ctl"><button class="ib" data-act="step" data-k="r" data-d="-1" aria-label="Less rest time">−</button><input class="tv" id="vR" data-k="r" inputmode="text" autocomplete="off" aria-label="Rest time"><button class="ib" data-act="step" data-k="r" data-d="1" aria-label="More rest time">+</button></div></div>
-      <div class="st"><span>Rounds of each</span><div class="ctl"><button class="ib" data-act="step" data-k="k" data-d="-1" aria-label="Fewer rounds">−</button><input class="tv" id="vK" data-k="k" inputmode="numeric" autocomplete="off" aria-label="Rounds"><button class="ib" data-act="step" data-k="k" data-d="1" aria-label="More rounds">+</button></div></div>
+      <div class="st"><span>Sets of each</span><div class="ctl"><button class="ib" data-act="step" data-k="k" data-d="-1" aria-label="Fewer sets">−</button><input class="tv" id="vK" data-k="k" inputmode="numeric" autocomplete="off" aria-label="Sets"><button class="ib" data-act="step" data-k="k" data-d="1" aria-label="More sets">+</button></div></div>
       <div class="tot"><span>Total time</span><b id="tot"></b></div>
       <div class="sub" id="totNote"></div>
       <label class="tog"><input type="checkbox" id="snd"> Beeps and voice cues</label>
@@ -414,7 +414,7 @@ const clampK=(k,v)=>Math.min(LIM[k][1],Math.max(LIM[k][0],Math.round(v)));
 const stepV=(k,v,dir)=>clampK(k,k==='k'?v+dir:dir>0?(v<60?v+5:(Math.floor(v/60)+1)*60):(v>60?Math.max(60,v%60?Math.floor(v/60)*60:v-60):v-5));
 const fT=v=>v<60?v+' s':v%60?Math.floor(v/60)+':'+String(v%60).padStart(2,'0')+' min':v/60+' min';
 const fV=(k,v)=>k==='k'?String(v):fT(v);
-// Typed values: "45", "45s", "1:30", "2m", "2 min"; rounds are a plain number
+// Typed values: "45", "45s", "1:30", "2m", "2 min"; sets are a plain number
 function parseV(k,t){t=String(t).trim().toLowerCase();let m,v=NaN;
   if(k==='k')v=parseInt(t,10);
   else if(m=t.match(/^(\d+):(\d{1,2})/))v=+m[1]*60+ +m[2];
@@ -434,7 +434,7 @@ function renderW(){
   L.innerHTML=S.l.length?S.l.map((id,i)=>{const e=EXM[id],f=eff(id),o=S.ov[id]||{},op=openId===id;
     const v=(k,t)=>o[k]!=null?`<b class="cu">${t}</b>`:t;
     const st=(k,lab,val,dn,up)=>`<div class="st"><span>${lab}${o[k]!=null?' <small class="cu">custom</small>':''}</span><div class="ctl"><button class="ib" data-act="ostep" data-id="${id}" data-k="${k}" data-d="-1" aria-label="${dn}">−</button><input class="tv" data-oid="${id}" data-k="${k}" value="${val}" inputmode="${k==='k'?'numeric':'text'}" autocomplete="off" aria-label="${lab} for ${e.n}"><button class="ib" data-act="ostep" data-id="${id}" data-k="${k}" data-d="1" aria-label="${up}">+</button></div></div>`;
-    return `<li class="row"><div class="mini" data-fig="${id}"></div><div><div class="nm">${i+1}. ${e.n}</div><div class="sub">${v('w',fT(f.w)+' work')} · ${v('r',fT(f.r)+' rest')} · ${v('k',f.k+' round'+(f.k>1?'s':''))}</div><div class="sub">Aim ${e.aim}</div></div><div class="acts"><button class="ib" data-act="up" data-i="${i}" aria-label="Move ${e.n} up"${i?'':' disabled'}>↑</button><button class="ib eb" data-act="edit" data-id="${id}" aria-expanded="${op}">${op?'Done':'Edit'}</button><button class="ib" data-act="rm" data-i="${i}" aria-label="Remove ${e.n}">×</button></div>${op?`<div class="ed">${st('w','Work',fT(f.w),'Less work time','More work time')}${st('r','Rest',fT(f.r),'Less rest time','More rest time')}${st('k','Rounds',f.k,'Fewer rounds','More rounds')}<div class="edf"><span class="sub">Changes apply to ${e.n} only.</span><button class="btn" data-act="oreset" data-id="${id}"${Object.keys(o).length?'':' disabled'}>Use default timer</button></div></div>`:''}</li>`}).join(''):'<li class="empty">No exercises yet. Add one below or from the Exercises tab.</li>';
+    return `<li class="row"><div class="mini" data-fig="${id}"></div><div><div class="nm">${i+1}. ${e.n}</div><div class="sub">${v('w',fT(f.w)+' work')} · ${v('r',fT(f.r)+' rest')} · ${v('k',f.k+' set'+(f.k>1?'s':''))}</div><div class="sub">Aim ${e.aim}</div></div><div class="acts"><button class="ib" data-act="up" data-i="${i}" aria-label="Move ${e.n} up"${i?'':' disabled'}>↑</button><button class="ib eb" data-act="edit" data-id="${id}" aria-expanded="${op}">${op?'Done':'Edit'}</button><button class="ib" data-act="rm" data-i="${i}" aria-label="Remove ${e.n}">×</button></div>${op?`<div class="ed">${st('w','Work',fT(f.w),'Less work time','More work time')}${st('r','Rest',fT(f.r),'Less rest time','More rest time')}${st('k','Sets',f.k,'Fewer sets','More sets')}<div class="edf"><span class="sub">Changes apply to ${e.n} only.</span><button class="btn" data-act="oreset" data-id="${id}"${Object.keys(o).length?'':' disabled'}>Use default timer</button></div></div>`:''}</li>`}).join(''):'<li class="empty">No exercises yet. Add one below or from the Exercises tab.</li>';
   L.querySelectorAll('[data-fig]').forEach(h=>mk(h,EXM[h.dataset.fig]));
   renderPanel();renderHist();
 }
@@ -472,7 +472,7 @@ const route=()=>show(location.hash==='#exercises'?'library':'workout');
 // ---------- sound ----------
 let ac=null,wl=null;
 function beep(fr,d,at=0){if(!S.snd)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.frequency.value=fr;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.05)}catch(e){}}
-// Sound cues: work = two rising beeps, rest = one long low tone, exercise finished (all rounds) = three quick high beeps
+// Sound cues: work = two rising beeps, rest = one long low tone, exercise finished (all sets) = three quick high beeps
 const sWork=at=>{beep(880,.16,at);beep(1320,.22,at+.18)};
 const sRest=at=>beep(392,.7,at);
 const sDone=()=>{beep(1568,.12,0);beep(1568,.12,.22);beep(1568,.12,.44)};
@@ -501,9 +501,9 @@ function enter(i){
   $('#run').dataset.ph=p.k;
   $('#rPh').textContent={prep:'Get ready',work:'Work',rest:'Rest'}[p.k];
   $('#rName').textContent=p.e.n;
-  $('#rMeta').textContent=p.k==='prep'?`${R.n} exercise${R.n>1?'s':''} · ${fmt(R.tot)}`:`Exercise ${p.i+1} of ${R.n} · Round ${p.r+1} of ${p.kk}`;
-  if(p.k==='work'){const nx=R.ph.slice(i+1).find(x=>x.k==='work');$('#rNext').textContent=nx?(nx.e===p.e?`Next: round ${nx.r+1} of ${nx.kk}`:'Next: '+nx.e.n):'Last one. Finish strong.'}
-  else $('#rNext').textContent=(p.k==='rest'?`Up next · round ${p.r+1} of ${p.kk} · `:'First up · ')+p.e.aim;
+  $('#rMeta').textContent=p.k==='prep'?`${R.n} exercise${R.n>1?'s':''} · ${fmt(R.tot)}`:`Exercise ${p.i+1} of ${R.n} · Set ${p.r+1} of ${p.kk}`;
+  if(p.k==='work'){const nx=R.ph.slice(i+1).find(x=>x.k==='work');$('#rNext').textContent=nx?(nx.i===p.i?'':'Up next: '+nx.e.n):'Last one. Finish strong.'}
+  else $('#rNext').textContent=p.k==='prep'?'First up · '+p.e.aim:p.r===0?'Up next · '+p.e.aim:''; // "Up next" only before a new exercise
   RF=mk($('#rFig'),p.e,p.k==='work'?1:.6);RF.paused=!R.on;
   const prev=R.ph[i-1],off=prev&&prev.k==='work'&&prev.r===prev.kk-1&&p.k!=='prep'?(sDone(),.8):0;
   if(p.k==='work'){sWork(off);if(p.r===0)setTimeout(()=>say(p.e.n),off*1000+450)}
