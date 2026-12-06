@@ -581,7 +581,7 @@ function enter(i){
   RF=mk($('#rFig'),p.k==='rest'?REST:p.e,p.k==='work'?1:.6,p.r);RF.lock=true;RF.paused=!R.on;
   const prev=R.ph[i-1],off=prev&&prev.k==='work'&&prev.r===prev.kk-1&&p.k!=='prep'?(sDone(),1):0;
   if(p.k==='work'){sWork(off);if(p.r===0)setTimeout(()=>say(p.e.n),off*1000+450)}
-  else if(p.k==='rest')sRest(off);
+  else if(p.k==='rest'&&!off)sRest(0); // after the end-of-exercise chimes, skip the rest chime
   paint();
 }
 function paint(){
