@@ -130,6 +130,12 @@ select{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:
 .rph{font:700 28px/1 "Barlow Condensed",sans-serif}
 .rname{font:700 clamp(30px,5vw,48px)/1.05 "Barlow Condensed",sans-serif;margin:4px 0 12px}
 .rfig{height:min(52vh,560px);border-radius:22px;overflow:hidden;box-shadow:0 0 0 3px rgba(0,0,0,.18)}
+.rset{display:flex;align-items:center;gap:14px;flex-wrap:wrap;min-height:44px;margin-bottom:4px}
+.rset b{font:700 clamp(36px,6vw,56px)/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.dots{display:flex;gap:6px;flex-wrap:wrap}
+.dots i{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;opacity:.45}
+.dots i.d{background:currentColor;opacity:.85}
+.dots i.c{opacity:1;border-width:3px;transform:scale(1.25)}
 .rtime{font:700 clamp(96px,18vw,220px)/.9 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .rreps{font:600 clamp(21px,3vw,30px)/1.2 Barlow,sans-serif;margin:10px 0 4px;min-height:1.2em}
 .rnext{font-size:17px;opacity:.88;min-height:1.5em}
@@ -139,13 +145,25 @@ select{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:
 .run .pp{background:#fff;color:#111;border-color:#fff;min-width:130px}
 .run[data-ph=work] .pp{background:#111;color:#fff;border-color:#111}
 .rdone{align-self:center;text-align:center;max-width:520px;margin:0 auto}
-.rdone .rtime{font-size:clamp(80px,16vw,160px)}
+.rdone .rset{display:flex;align-items:center;gap:14px;flex-wrap:wrap;min-height:44px;margin-bottom:4px}
+.rset b{font:700 clamp(36px,6vw,56px)/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.dots{display:flex;gap:6px;flex-wrap:wrap}
+.dots i{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;opacity:.45}
+.dots i.d{background:currentColor;opacity:.85}
+.dots i.c{opacity:1;border-width:3px;transform:scale(1.25)}
+.rtime{font-size:clamp(80px,16vw,160px)}
 .rdone p{font-size:19px}
 .rdone .go{width:auto}
 .rbar{height:8px;border-radius:4px;background:rgba(0,0,0,.22);overflow:hidden;margin-top:12px}
 .rbar i{display:block;height:100%;width:0;background:currentColor}
 @media(max-width:860px){.wk{grid-template-columns:minmax(0,1fr)}.panel{position:static}.panel .go{display:none}.sbar{display:flex;position:sticky;bottom:0;z-index:2;gap:14px;align-items:center;justify-content:space-between;background:var(--bg);border-top:1px solid var(--line);margin:24px calc(-1 * max(5vw,16px)) -32px;padding:10px max(5vw,16px) max(10px,env(safe-area-inset-bottom,0px))}.sbar b{font:700 30px/1 "Barlow Condensed",sans-serif}.sbar .go{width:auto;margin:0;flex:1;max-width:280px}}
-@media(max-width:760px){.rbody{grid-template-columns:minmax(0,1fr);align-content:start;gap:6px}.rfig{height:40vh}.rname{margin:2px 0 8px}.rtime{font-size:clamp(84px,27vw,150px)}.rctl{margin-top:12px}.rctl button{flex:1;padding:0 8px;min-width:0}.run .pp{min-width:0}}
+@media(max-width:760px){.rbody{grid-template-columns:minmax(0,1fr);align-content:start;gap:6px}.rfig{height:40vh}.rname{margin:2px 0 8px}.rset{display:flex;align-items:center;gap:14px;flex-wrap:wrap;min-height:44px;margin-bottom:4px}
+.rset b{font:700 clamp(36px,6vw,56px)/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.dots{display:flex;gap:6px;flex-wrap:wrap}
+.dots i{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;opacity:.45}
+.dots i.d{background:currentColor;opacity:.85}
+.dots i.c{opacity:1;border-width:3px;transform:scale(1.25)}
+.rtime{font-size:clamp(84px,27vw,150px)}.rctl{margin-top:12px}.rctl button{flex:1;padding:0 8px;min-width:0}.run .pp{min-width:0}}
 @media(max-width:420px){.row{grid-template-columns:68px minmax(0,1fr) auto;gap:10px}.mini{height:80px}.acts{flex-direction:column}.ib{width:40px;height:40px}.ib.eb{width:auto;padding:0 10px}}
 </style>
 </head>
@@ -199,6 +217,7 @@ select{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:
   <div class="rbody" id="rMain">
     <div><div class="rph" id="rPh"></div><div class="rname" id="rName"></div><div class="rfig" id="rFig"></div></div>
     <div>
+      <div class="rset" id="rSet"></div>
       <div class="rtime" id="rTime">0:10</div>
       <div class="rreps" id="rReps"></div>
       <div class="rnext" id="rNext"></div>
@@ -521,12 +540,12 @@ let ac=null,wl=null;
 function beep(fr,d,at=0,type='sine',to=0,vol=.5){if(!S.snd)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(fr,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.015);g.gain.setValueAtTime(vol,t+d*.7);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.05)}catch(e){}}
 // Sound cues, made to be told apart at a glance:
 // work start = two fast rising buzzy beeps; rest start = a soft two-note chime;
-// all sets of an exercise finished = three loud, clear high pings.
+// all sets of an exercise finished = three rising bell chimes, clear but gentle.
 const sWork=at=>{beep(880,.14,at,'square',0,.32);beep(1320,.3,at+.18,'square',0,.32)};
 // rest = soft two-note chime (like a meditation bell), quiet and slow to fade
 function chime(fr,at,d,vol){if(!S.snd)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const t=ac.currentTime+at;for(const[m,v]of[[1,1],[2.01,.25]]){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=fr*m;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol*v,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.05)}}catch(e){}}
 const sRest=at=>{chime(523,at,1.8,.28);chime(392,at+.45,2.2,.24)};
-const sDone=()=>{for(const at of[0,.3,.6]){beep(1568,.2,at,'triangle',0,.9);beep(784,.2,at,'sine',0,.5)}};
+const sDone=()=>{chime(1047,0,1.1,.42);chime(1319,.32,1.1,.42);chime(1568,.64,1.6,.45)};
 // two small warning ticks at 2 s and 1 s before every switch between work and rest
 const sTick=()=>beep(1000,.07,0,'sine',0,.22);
 function say(t){if(!S.snd)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.05;speechSynthesis.speak(u)}catch(e){}}
@@ -555,7 +574,8 @@ function enter(i){
   $('#rPh').textContent={prep:'Get ready',work:'Work',rest:'Rest'}[p.k];
   $('#rName').textContent=p.e.vars?p.e.vars[p.r%p.e.vars.length].n:p.e.n;
   if(p.e.vars)$('#rPh').textContent+=' · '+p.e.n;
-  $('#rMeta').textContent=p.k==='prep'?`${R.n} exercise${R.n>1?'s':''} · ${fmt(R.tot)}`:`Exercise ${p.i+1} of ${R.n} · Set ${p.r+1} of ${p.kk}`;
+  $('#rMeta').textContent=p.k==='prep'?`${R.n} exercise${R.n>1?'s':''} · ${fmt(R.tot)}`:`Exercise ${p.i+1}/${R.n}`;
+  $('#rSet').innerHTML=p.k==='prep'?'':`<b>Set ${p.r+1}/${p.kk}</b>`+(p.kk<=12?`<span class="dots">${Array.from({length:p.kk},(_,j)=>`<i class="${j<p.r?'d':j===p.r?'c':''}"></i>`).join('')}</span>`:'');
   if(p.k==='work'){const nx=R.ph.slice(i+1).find(x=>x.k==='work');$('#rNext').textContent=nx?(nx.i===p.i?'':'Up next: '+nx.e.n):'Last one. Finish strong.'}
   else $('#rNext').textContent=''; // the exercise name above already says what's coming; "Up next" only shows during the last set before a new exercise
   RF=mk($('#rFig'),p.k==='rest'?REST:p.e,p.k==='work'?1:.6,p.r);RF.lock=true;RF.paused=!R.on;
