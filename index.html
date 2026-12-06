@@ -107,6 +107,10 @@ select{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
 .card{border:1.5px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
 .tile{height:220px;border-bottom:1.5px solid var(--line)}
+.tile,.rfig,.mini{position:relative}
+.vlab{position:absolute;left:8px;top:8px;right:8px;font-size:13px;font-weight:600;color:#333;line-height:1.2;pointer-events:none}
+.rfig .vlab{display:none}
+.mini .vlab{display:none}
 .bd{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
 .bd ol{margin:0;padding-left:20px;font-size:15px}
 .bd p{margin:0}
@@ -130,6 +134,7 @@ select{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:
 .rreps{font:600 clamp(21px,3vw,30px)/1.2 Barlow,sans-serif;margin:10px 0 4px;min-height:1.2em}
 .rnext{font-size:17px;opacity:.88;min-height:1.5em}
 .rctl{display:flex;gap:10px;margin-top:20px}
+.rctl .ic{padding:0;width:64px;display:inline-flex;align-items:center;justify-content:center;flex:none}
 .rctl button{min-height:56px;padding:0 22px;border-radius:28px;border:2px solid currentColor;background:transparent;font-weight:600;font-size:18px}
 .run .pp{background:#fff;color:#111;border-color:#fff;min-width:130px}
 .run[data-ph=work] .pp{background:#111;color:#fff;border-color:#111}
@@ -159,7 +164,7 @@ select{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:
       <h1 id="wTitle">Beginner full body</h1>
       <div class="chips" id="presets"></div>
       <div class="mine" id="mine"></div>
-      <div class="save"><input id="rName" maxlength="40" placeholder="Name this routine" autocomplete="off" aria-label="Routine name"><button class="btn" data-act="save">Save routine</button><span class="sub" id="saveMsg" role="status"></span></div>
+      <div class="save"><input id="routineName" maxlength="40" placeholder="Name this routine" autocomplete="off" aria-label="Routine name"><button class="btn" data-act="save">Save routine</button><span class="sub" id="saveMsg" role="status"></span></div>
       <ol class="list" id="list"></ol>
       <p class="sub" style="margin:10px 0 0">Tap any figure to switch between male and female.</p>
       <div class="add">
@@ -197,7 +202,7 @@ select{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:
       <div class="rtime" id="rTime">0:10</div>
       <div class="rreps" id="rReps"></div>
       <div class="rnext" id="rNext"></div>
-      <div class="rctl"><button data-act="back">Back</button><button class="pp" id="rPause" data-act="pause">Pause</button><button data-act="skip">Skip</button></div>
+      <div class="rctl"><button class="ic" data-act="back" aria-label="Back"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M17 4v16L5 12z" fill="currentColor"/></svg></button><button class="pp" id="rPause" data-act="pause">Pause</button><button class="ic" data-act="skip" aria-label="Skip to next interval"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M7 4v16l12-8z" fill="currentColor"/></svg></button><button class="ic" data-act="ffwd" aria-label="Skip to next exercise"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M2 5v14l10-7zM12 5v14l10-7z" fill="currentColor"/></svg></button></div>
     </div>
   </div>
   <div class="rdone" id="rDone" hidden>
@@ -273,22 +278,38 @@ const EX=[
  P:[HANG,{...HANG,K:[134,94],A:[132,131],T:[143,134]}],
  cues:['Hang with your shoulders engaged','Lift your knees toward your chest without swinging','Lower slowly back to a straight hang'],easy:'Lift one knee at a time.'}
 ];
-// Mixed jumping jacks: one move per set, all drawn from the front
+// Mixed jumping jacks: one move per set, in the user's order. Most are drawn from the front;
+// scissor jacks and plank jacks are drawn from the side so the legs read clearly.
 const JOUT={K:[83,139],A:[72,176],T:[65,183],k:[117,139],a:[128,176],t:[135,183]};
+const JUP={...JIN,E:[76,40],W:[66,18],e:[124,40],w:[134,18],...JOUT};
 const JARM={E:[67,59],W:[44,60],e:[133,59],w:[156,60]};
+const q4=x=>[x,x,x,x];
+const VJJ={n:'Jumping jacks',tempo:[.36,.36],hold:.06,front:1,P:[JIN,JUP]};
+const PLK={H:[166,117],N:[152,126],P:[106,146],K:[72,161],A:[35,178],T:[41,184],E:[153,152],W:[155,180]};
+const VPJ={n:'Plank jacks',tempo:[.34,.34],hold:.06,P:[PLK,{...PLK,k:[73,156],a:[39,168],t:[45,175]}]};
+const SC1={H:[100,36],N:[100,52],P:[100,100],E:[94,76],W:[86,98],e:[108,74],w:[120,92],K:[116,134],A:[120,170],T:[132,174],k:[88,136],a:[78,170],t:[86,178]};
+const SC2={...SC1,E:[108,74],W:[120,92],e:[94,76],w:[86,98],K:[88,136],A:[78,170],T:[86,178],k:[116,134],a:[120,170],t:[132,174]};
+const HP0={...JIN,E:[74,70],W:[86,66],e:[126,70],w:[114,66]},HP1={...JIN,E:[88,66],W:[96,64],e:[112,66],w:[104,64]};
 const JV=[
- {n:'Jumping jack',tempo:[.36,.36],hold:.06,P:[JIN,{...JIN,E:[76,40],W:[66,18],e:[124,40],w:[134,18],...JOUT}]},
- {n:'Half jack',tempo:[.36,.36],hold:.06,P:[JIN,{...JIN,...JARM,...JOUT}]},
- {n:'Seal jack',tempo:[.38,.38],hold:.06,P:[{...JIN,E:[80,66],W:[98,64],e:[120,66],w:[102,64]},{...JIN,...JARM,...JOUT}]},
- {n:'Cross jack',tempo:[.38,.38],hold:.06,P:[{...JIN,E:[92,80],W:[112,100],e:[108,80],w:[88,100],K:[98,140],A:[108,178],T:[115,184],k:[102,140],a:[92,178],t:[85,184]},{...JIN,...JARM,...JOUT}]},
- {n:'Squat jack',tempo:[.6,.6],hold:.1,P:[{...JIN,E:[84,80],W:[96,70],e:[116,80],w:[104,70]},
+ VJJ,
+ {n:'Vertical press jacks',tempo:[.4,.4],hold:.06,front:1,P:[{...JIN,E:[76,76],W:[78,54],e:[124,76],w:[122,54]},{...JIN,E:[86,32],W:[84,8],e:[114,32],w:[116,8],...JOUT}]},
+ {n:'L-raise jacks',tempo:q4(.36),hold:.06,front:1,P:[JIN,{...JIN,...JOUT,E:[67,59],W:[44,60],e:[110,64],w:[106,62]},JIN,{...JIN,...JOUT,E:[90,64],W:[94,62],e:[133,59],w:[156,60]}]},
+ {n:'Buttkick jacks',tempo:q4(.34),hold:.06,front:1,P:[JIN,{...JUP,K:[83,139],A:[72,176],T:[65,183],k:[109,142],a:[111,152],t:[112,158]},JIN,{...JUP,k:[117,139],a:[128,176],t:[135,183],K:[91,142],A:[89,152],T:[88,158]}]},
+ {n:'Seal jacks',tempo:[.38,.38],hold:.06,front:1,P:[{...JIN,E:[80,66],W:[98,64],e:[120,66],w:[102,64]},{...JIN,...JARM,...JOUT}]},
+ {n:'Horizontal press with high knees',tempo:q4(.32),hold:.05,front:1,P:[HP0,{...HP1,K:[94,112],A:[92,142],T:[86,150]},HP0,{...HP1,k:[106,112],a:[108,142],t:[114,150]}]},
+ {n:'Scissor jacks',tempo:[.4,.4],hold:.06,P:[SC1,SC2]},
+ {n:'Jumping jack squats',tempo:[.6,.6],hold:.1,front:1,P:[{...JIN,E:[84,80],W:[96,70],e:[116,80],w:[104,70]},
    {...JIN,H:[100,58],N:[100,78],P:[100,122],S:[90,80],s:[110,80],E:[84,102],W:[96,92],e:[116,102],w:[104,92],Q:[94,124],q:[106,124],K:[76,148],A:[72,178],T:[64,184],k:[124,148],a:[128,178],t:[136,184]}]},
- {n:'Star jump',tempo:[.5,.5],hold:.15,P:[{...JIN,H:[100,52],N:[100,72],P:[100,114],S:[90,74],s:[110,74],E:[88,96],W:[86,118],e:[112,96],w:[114,118],Q:[94,116],q:[106,116],K:[90,146],A:[92,178],T:[85,184],k:[110,146],a:[108,178],t:[115,184]},
-   {...JIN,H:[100,22],N:[100,42],P:[100,86],S:[90,44],s:[110,44],E:[74,26],W:[60,8],e:[126,26],w:[140,8],Q:[94,88],q:[106,88],K:[80,124],A:[68,160],T:[62,166],k:[120,124],a:[132,160],t:[138,166]}]}];
-for(const v of JV){v.front=1;v.P=v.P.map(norm);v.cyc=v.tempo[0]+v.tempo[1]+2*v.hold;}
+ {n:'Alternating jumping jacks and forward jacks',tempo:q4(.36),hold:.06,front:1,P:[JIN,JUP,JIN,{...JIN,...JOUT,E:[86,66],W:[90,61],e:[114,66],w:[110,61]}]},
+ {n:'2 plank jacks to 2 jumping jacks',seq:[[VPJ,2],[VJJ,2]]}];
+function prepV(v){if(v.ok)return v;v.ok=1;
+  if(v.seq){v.seq.forEach(([x])=>prepV(x));v.cyc=v.seq.reduce((t,[x,n])=>t+x.cyc*n,0);v.allP=v.seq.flatMap(([x])=>x.P);}
+  else{v.P=v.P.map(norm);v.cyc=v.tempo.reduce((t,x)=>t+x,0)+v.P.length*v.hold;v.allP=v.P;}
+  return v;}
+JV.forEach(prepV);
 EX.splice(EX.findIndex(e=>e.id==='jacks')+1,0,{id:'mixjacks',n:'Mixed jumping jacks',c:'Bodyweight',t:'reps',aim:'One move per set',tempo:[.4,.4],hold:.06,front:1,vars:JV,
- P:JV.flatMap(v=>v.P),
- cues:['Each set is a different move: '+JV.map(v=>v.n.toLowerCase()).join(', ')+', then it repeats','Follow the figure; it shows the move for the current set','Keep a steady pace and land softly'],easy:'Step side to side instead of jumping.'});
+ P:JV.flatMap(v=>v.allP),
+ cues:['Each set is a different move, in this order: '+JV.map(v=>v.n.toLowerCase()).join(', ')+'. Then it starts again.','Follow the figure; it shows the move for the current set','Keep a steady pace and land softly'],easy:'Step side to side instead of jumping.'});
 const CATS=['Bodyweight','Curl bar','Pull-up bar'];
 function norm(o){
   const p={...o},f=[0,0];delete p.off;delete p.front; // side view: far limbs sit exactly behind near ones
@@ -300,7 +321,7 @@ function norm(o){
   return p;
 }
 for(const e of EX){
-  if(!e.vars)e.P=e.P.map(norm);e.hold=e.hold??.25;e.eq=e.eq||[];e.cyc=e.tempo[0]+e.tempo[1]+2*e.hold;
+  if(!e.vars)e.P=e.P.map(norm);e.hold=e.hold??.25;e.eq=e.eq||[];e.cyc=e.tempo.reduce((t,x)=>t+x,0)+(e.vars?2:e.P.length)*e.hold;
   const xs=[],ys=[188];for(const p of e.P)for(const k in p)if(Array.isArray(p[k])){xs.push(p[k][0]);ys.push(p[k][1]-(k==='H'?6:0)-(k==='W'&&e.eq.includes('plate')?6:0))}
   if(e.eq.includes('bar'))ys.push(-14);
   const x0=Math.min(...xs)-18,x1=Math.max(...xs)+18,y0=Math.min(...ys)-20,y1=194,w=Math.max(x1-x0,90);
@@ -321,13 +342,18 @@ const figs=new Set();let figN=0;
 const ez=x=>.5-.5*Math.cos(Math.PI*x);
 const pt=v=>v[0].toFixed(1)+' '+v[1].toFixed(1);
 const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+// Poses play in a loop: hold each pose, then ease to the next. A "seq" plays other moves in turn.
+const mixP=(A,B,k)=>{const o={};for(const key in A){const x=A[key],y=B[key];o[key]=Array.isArray(x)&&y?[x[0]+(y[0]-x[0])*k,x[1]+(y[1]-x[1])*k]:x}return o};
 function poseAt(e,s){
-  const[a,b]=e.tempo,h=e.hold,u=s%e.cyc;let k;
-  if(u<h)k=0;else if(u<h+a)k=ez((u-h)/a);else if(u<2*h+a)k=1;else k=1-ez((u-2*h-a)/b);
-  if(RM)k=k<.5?0:1;
-  const A=e.P[0],B=e.P[1],o={};
-  for(const key in A){const x=A[key],y=B[key];o[key]=Array.isArray(x)&&y?[x[0]+(y[0]-x[0])*k,x[1]+(y[1]-x[1])*k]:x;}
-  return o;
+  let u=s%e.cyc;
+  if(e.seq){for(const[v,n]of e.seq){const d=v.cyc*n;if(u<d){const o=poseAt(v,u);o.fv=!!v.front;return o}u-=d}}
+  const P=e.P,k=P.length,h=e.hold;
+  for(let i=0;i<k;i++){
+    if(u<h)return mixP(P[i],P[i],0);u-=h;
+    const d=e.tempo[i%e.tempo.length];
+    if(u<d){let t=ez(u/d);if(RM)t=t<.5?0:1;return mixP(P[i],P[(i+1)%k],t)}u-=d;
+  }
+  return mixP(P[0],P[0],0);
 }
 function cap(a,b,ra,rb){
   const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||.01,th=Math.atan2(dy,dx);
@@ -400,10 +426,11 @@ function mk(host,e,sp=1,vi=0){
   const f={host,svg:host.firstChild,ex:e,vi,cur:e.vars?e.vars[vi%e.vars.length]:e,acc:0,sp,paused:false,sex:S.sex,
     sd:host.querySelector('.sd'),cT:host.querySelector(`#cT${n} polygon`),cB:host.querySelector(`#cB${n} polygon`),
     far:q('.far'),body:q('.body'),leg:q('.leg'),hd:q('.hd'),arm:q('.arm'),pl:host.querySelector('.pl')};
+  if(e.vars){f.lab=document.createElement('span');f.lab.className='vlab';f.lab.textContent=f.cur.n;host.appendChild(f.lab)}
   figs.add(f);draw(f);return f;
 }
 function draw(f){
-  const p=poseAt(f.cur,f.acc),g=geom(p,f.sex,f.cur.front);
+  const p=poseAt(f.cur,f.acc),g=geom(p,f.sex,p.fv!==undefined?p.fv:f.cur.front);
   const set=(els,ds)=>ds.forEach((d,i)=>els[i].setAttribute('d',d));
   const lg=l=>[...l.skin,...l.cloth,l.shoe];
   f.sd.setAttribute('cx',g.sd[0].toFixed(1));f.sd.setAttribute('rx',g.sd[1].toFixed(1));
@@ -443,7 +470,7 @@ let openId=null,manage=false;
 
 function renderW(){
   $('#mine').innerHTML=S.saved.length?`<span class="sub">My routines</span>${S.saved.map((x,i)=>`<span class="mc"><button class="chip" data-act="load" data-i="${i}" aria-pressed="${S.mine===x.n}">${esc(x.n)}</button>${manage?`<button class="chip sm" data-act="copy" data-i="${i}">Copy</button><button class="chip sm del" data-act="del" data-i="${i}">Delete</button>`:''}</span>`).join('')}${manage?'':'<button class="lnk" data-act="manage">Manage</button>'}${manage?'<textarea id="copyBox" readonly hidden aria-label="Routine details"></textarea>':''}`:'';
-  if(document.activeElement!==$('#rName'))$('#rName').value=S.mine||'';
+  if(document.activeElement!==$('#routineName'))$('#routineName').value=S.mine||'';
   $('#wTitle').textContent=S.n;
   $('#presets').innerHTML=PRE.map((p,i)=>`<button class="chip" data-act="pre" data-i="${i}" aria-pressed="${!S.mine&&p.n===S.n}">${p.n}</button>`).join('');
   const L=$('#list');
@@ -487,11 +514,13 @@ const route=()=>show(location.hash==='#exercises'?'library':'workout');
 
 // ---------- sound ----------
 let ac=null,wl=null;
-function beep(fr,d,at=0){if(!S.snd)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.frequency.value=fr;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.05)}catch(e){}}
-// Sound cues: work = two rising beeps, rest = one long low tone, exercise finished (all sets) = three quick high beeps
-const sWork=at=>{beep(880,.16,at);beep(1320,.22,at+.18)};
-const sRest=at=>beep(392,.7,at);
-const sDone=()=>{beep(1568,.12,0);beep(1568,.12,.22);beep(1568,.12,.44)};
+function beep(fr,d,at=0,type='sine',to=0,vol=.5){if(!S.snd)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(fr,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.015);g.gain.setValueAtTime(vol,t+d*.7);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.05)}catch(e){}}
+// Sound cues, made to be told apart at a glance:
+// work start = three fast rising buzzy beeps; rest start = one long, low tone sliding down;
+// all sets of an exercise finished = three identical high pings.
+const sWork=at=>{beep(660,.12,at,'square',0,.32);beep(880,.12,at+.14,'square',0,.32);beep(1320,.28,at+.28,'square',0,.32)};
+const sRest=at=>beep(700,1.1,at,'triangle',260,.7);
+const sDone=()=>{beep(1760,.12,0,'sine',0,.6);beep(1760,.12,.24,'sine',0,.6);beep(1760,.12,.48,'sine',0,.6)};
 function say(t){if(!S.snd)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.05;speechSynthesis.speak(u)}catch(e){}}
 async function lock(){try{wl=await navigator.wakeLock.request('screen')}catch(e){wl=null}}
 function unlock(){try{wl&&wl.release()}catch(e){}wl=null}
@@ -516,7 +545,8 @@ function enter(i){
   R.idx=i;const p=R.ph[i];R.left=p.d;R.pb=Math.ceil(p.d);
   $('#run').dataset.ph=p.k;
   $('#rPh').textContent={prep:'Get ready',work:'Work',rest:'Rest'}[p.k];
-  $('#rName').textContent=p.e.vars?p.e.n+': '+p.e.vars[p.r%p.e.vars.length].n:p.e.n;
+  $('#rName').textContent=p.e.vars?p.e.vars[p.r%p.e.vars.length].n:p.e.n;
+  if(p.e.vars)$('#rPh').textContent+=' · '+p.e.n;
   $('#rMeta').textContent=p.k==='prep'?`${R.n} exercise${R.n>1?'s':''} · ${fmt(R.tot)}`:`Exercise ${p.i+1} of ${R.n} · Set ${p.r+1} of ${p.kk}`;
   if(p.k==='work'){const nx=R.ph.slice(i+1).find(x=>x.k==='work');$('#rNext').textContent=nx?(nx.i===p.i?'':'Up next: '+nx.e.n):'Last one. Finish strong.'}
   else $('#rNext').textContent=p.k==='prep'?'First up · '+p.e.aim:p.r===0?'Up next · '+p.e.aim:''; // "Up next" only before a new exercise
@@ -567,8 +597,8 @@ document.addEventListener('click',ev=>{
   else if(a==='copy'){const x=S.saved[i],t=JSON.stringify(x),box=$('#copyBox');box.hidden=false;box.value=t;box.select();
     try{navigator.clipboard.writeText(t).then(()=>{$('#saveMsg').textContent='Copied “'+x.n+'”. Paste it in a message.'},()=>{$('#saveMsg').textContent='Copy the text in the box below.'})}catch(e){$('#saveMsg').textContent='Copy the text in the box below.'}}
   else if(a==='del'){if(b.dataset.arm){const x=S.saved.splice(i,1)[0];if(S.mine===x.n)S.mine=null;if(!S.saved.length)manage=false;renderW()}else{b.dataset.arm=1;b.textContent='Tap again to delete';setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='Delete'}},3000)}}
-  else if(a==='save'){const n=$('#rName').value.trim().slice(0,40);
-    if(!n){$('#saveMsg').textContent='Type a name first.';$('#rName').focus()}
+  else if(a==='save'){const n=$('#routineName').value.trim().slice(0,40);
+    if(!n){$('#saveMsg').textContent='Type a name first.';$('#routineName').focus()}
     else if(!S.l.length){$('#saveMsg').textContent='Add at least one exercise first.'}
     else{const x={n,l:[...S.l],w:S.w,r:S.r,k:S.k,ov:JSON.parse(JSON.stringify(S.ov))},j=S.saved.findIndex(y=>y.n.toLowerCase()===n.toLowerCase());
       if(j<0)S.saved.push(x);else S.saved[j]=x;S.n=n;S.mine=n;renderW();$('#saveMsg').textContent=j<0?'Saved.':'Updated.'}}
@@ -584,6 +614,7 @@ document.addEventListener('click',ev=>{
   else if(a==='start')startRun();
   else if(a==='pause')pause();
   else if(a==='skip'&&R&&!R.fin){R.idx+1<R.ph.length?enter(R.idx+1):finish()}
+  else if(a==='ffwd'&&R&&!R.fin){const p=R.ph[R.idx],j=R.ph.findIndex((x,k)=>k>R.idx&&x.i!==p.i&&x.k!=='prep');j>0?enter(j):finish()}
   else if(a==='back'&&R&&!R.fin){const p=R.ph[R.idx];enter(p.d-R.left>3||R.idx===0?R.idx:R.idx-1)}
   else if(a==='stop'){if(b.dataset.arm){delete b.dataset.arm;b.textContent='End';closeRun()}else{b.dataset.arm=1;b.textContent='Tap again to end';setTimeout(()=>{if(b.dataset.arm){delete b.dataset.arm;b.textContent='End'}},3000)}}
   else if(a==='close')closeRun();
@@ -607,7 +638,7 @@ function loop(now){
     if(f.paused||(R&&f!==RF)||!f.host.getClientRects().length)continue;
     f.acc+=dt*f.sp;
     // mixed exercises cycle through their moves in lists; the timer locks one move per set
-    if(f.ex.vars&&!f.lock&&f.acc>f.cur.cyc*4){f.vi=(f.vi+1)%f.ex.vars.length;f.cur=f.ex.vars[f.vi];f.acc=0}
+    if(f.ex.vars&&!f.lock&&f.acc>Math.max(f.cur.cyc*2,3)){f.vi=(f.vi+1)%f.ex.vars.length;f.cur=f.ex.vars[f.vi];f.acc=0;if(f.lab)f.lab.textContent=f.cur.n}
     draw(f);
   }
   tick(dt);
