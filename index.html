@@ -549,7 +549,7 @@ function enter(i){
   if(p.e.vars)$('#rPh').textContent+=' · '+p.e.n;
   $('#rMeta').textContent=p.k==='prep'?`${R.n} exercise${R.n>1?'s':''} · ${fmt(R.tot)}`:`Exercise ${p.i+1} of ${R.n} · Set ${p.r+1} of ${p.kk}`;
   if(p.k==='work'){const nx=R.ph.slice(i+1).find(x=>x.k==='work');$('#rNext').textContent=nx?(nx.i===p.i?'':'Up next: '+nx.e.n):'Last one. Finish strong.'}
-  else $('#rNext').textContent=p.k==='prep'?'First up · '+p.e.aim:p.r===0?'Up next · '+p.e.aim:''; // "Up next" only before a new exercise
+  else $('#rNext').textContent=''; // the exercise name above already says what's coming; "Up next" only shows during the last set before a new exercise
   RF=mk($('#rFig'),p.e,p.k==='work'?1:.6,p.r);RF.lock=true;RF.paused=!R.on;
   const prev=R.ph[i-1],off=prev&&prev.k==='work'&&prev.r===prev.kk-1&&p.k!=='prep'?(sDone(),.8):0;
   if(p.k==='work'){sWork(off);if(p.r===0)setTimeout(()=>say(p.e.n),off*1000+450)}
@@ -560,7 +560,7 @@ function paint(){
   const p=R.ph[R.idx];
   $('#rTime').textContent=fmt(Math.max(0,Math.ceil(R.left)));
   let t='Starting soon';
-  if(p.k==='work')t=p.e.t==='hold'?'Hold steady · '+p.e.aim:`Rep ${Math.floor(RF.acc/RF.cur.cyc)+1}`+(p.e.vars?'':` · aim ${p.e.aim}`);
+  if(p.k==='work')t=p.e.t==='hold'?'':`Rep ${Math.floor(RF.acc/RF.cur.cyc)+1}`+(p.e.vars?'':` · aim ${p.e.aim}`);
   else if(p.k==='rest')t='Breathe and shake it out';
   if($('#rReps').textContent!==t)$('#rReps').textContent=t;
   $('#rProg').style.width=((p.s+p.d-Math.max(0,R.left))/R.tot*100).toFixed(2)+'%';
