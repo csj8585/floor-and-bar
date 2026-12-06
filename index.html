@@ -273,6 +273,22 @@ const EX=[
  P:[HANG,{...HANG,K:[134,94],A:[132,131],T:[143,134]}],
  cues:['Hang with your shoulders engaged','Lift your knees toward your chest without swinging','Lower slowly back to a straight hang'],easy:'Lift one knee at a time.'}
 ];
+// Mixed jumping jacks: one move per set, all drawn from the front
+const JOUT={K:[83,139],A:[72,176],T:[65,183],k:[117,139],a:[128,176],t:[135,183]};
+const JARM={E:[67,59],W:[44,60],e:[133,59],w:[156,60]};
+const JV=[
+ {n:'Jumping jack',tempo:[.36,.36],hold:.06,P:[JIN,{...JIN,E:[76,40],W:[66,18],e:[124,40],w:[134,18],...JOUT}]},
+ {n:'Half jack',tempo:[.36,.36],hold:.06,P:[JIN,{...JIN,...JARM,...JOUT}]},
+ {n:'Seal jack',tempo:[.38,.38],hold:.06,P:[{...JIN,E:[80,66],W:[98,64],e:[120,66],w:[102,64]},{...JIN,...JARM,...JOUT}]},
+ {n:'Cross jack',tempo:[.38,.38],hold:.06,P:[{...JIN,E:[92,80],W:[112,100],e:[108,80],w:[88,100],K:[98,140],A:[108,178],T:[115,184],k:[102,140],a:[92,178],t:[85,184]},{...JIN,...JARM,...JOUT}]},
+ {n:'Squat jack',tempo:[.6,.6],hold:.1,P:[{...JIN,E:[84,80],W:[96,70],e:[116,80],w:[104,70]},
+   {...JIN,H:[100,58],N:[100,78],P:[100,122],S:[90,80],s:[110,80],E:[84,102],W:[96,92],e:[116,102],w:[104,92],Q:[94,124],q:[106,124],K:[76,148],A:[72,178],T:[64,184],k:[124,148],a:[128,178],t:[136,184]}]},
+ {n:'Star jump',tempo:[.5,.5],hold:.15,P:[{...JIN,H:[100,52],N:[100,72],P:[100,114],S:[90,74],s:[110,74],E:[88,96],W:[86,118],e:[112,96],w:[114,118],Q:[94,116],q:[106,116],K:[90,146],A:[92,178],T:[85,184],k:[110,146],a:[108,178],t:[115,184]},
+   {...JIN,H:[100,22],N:[100,42],P:[100,86],S:[90,44],s:[110,44],E:[74,26],W:[60,8],e:[126,26],w:[140,8],Q:[94,88],q:[106,88],K:[80,124],A:[68,160],T:[62,166],k:[120,124],a:[132,160],t:[138,166]}]}];
+for(const v of JV){v.front=1;v.P=v.P.map(norm);v.cyc=v.tempo[0]+v.tempo[1]+2*v.hold;}
+EX.splice(EX.findIndex(e=>e.id==='jacks')+1,0,{id:'mixjacks',n:'Mixed jumping jacks',c:'Bodyweight',t:'reps',aim:'One move per set',tempo:[.4,.4],hold:.06,front:1,vars:JV,
+ P:JV.flatMap(v=>v.P),
+ cues:['Each set is a different move: '+JV.map(v=>v.n.toLowerCase()).join(', ')+', then it repeats','Follow the figure; it shows the move for the current set','Keep a steady pace and land softly'],easy:'Step side to side instead of jumping.'});
 const CATS=['Bodyweight','Curl bar','Pull-up bar'];
 function norm(o){
   const p={...o},f=[0,0];delete p.off;delete p.front; // side view: far limbs sit exactly behind near ones
@@ -284,7 +300,7 @@ function norm(o){
   return p;
 }
 for(const e of EX){
-  e.P=e.P.map(norm);e.hold=e.hold??.25;e.eq=e.eq||[];e.cyc=e.tempo[0]+e.tempo[1]+2*e.hold;
+  if(!e.vars)e.P=e.P.map(norm);e.hold=e.hold??.25;e.eq=e.eq||[];e.cyc=e.tempo[0]+e.tempo[1]+2*e.hold;
   const xs=[],ys=[188];for(const p of e.P)for(const k in p)if(Array.isArray(p[k])){xs.push(p[k][0]);ys.push(p[k][1]-(k==='H'?6:0)-(k==='W'&&e.eq.includes('plate')?6:0))}
   if(e.eq.includes('bar'))ys.push(-14);
   const x0=Math.min(...xs)-18,x1=Math.max(...xs)+18,y0=Math.min(...ys)-20,y1=194,w=Math.max(x1-x0,90);
@@ -296,7 +312,7 @@ const PRE=[
 {n:'Beginner full body',l:['squat','pushup','lunge','bridge','plank','jacks'],w:30,r:30,k:2},
 {n:'Curl bar basics',l:['curl','press','row','rdl','skull'],w:40,r:40,k:3},
 {n:'Pull-up bar starter',l:['hang','scap','negative','knee'],w:20,r:40,k:3},
-{n:'50min everyday',l:['jacks','pushup','bridge','squat','plank','bridge','pushup','squat','plank','jacks'],w:25,r:20,k:5,ov:{jacks:{w:40,k:10},plank:{w:60,k:3}}}];
+{n:'50min everyday',l:['mixjacks','pushup','bridge','squat','plank','bridge','pushup','squat','plank','mixjacks'],w:25,r:20,k:5,ov:{mixjacks:{w:40,k:10},plank:{w:60,k:3}}}];
 const clone=p=>({n:p.n,l:[...p.l],w:p.w,r:p.r,k:p.k});
 
 // ---------- figures ----------
@@ -377,17 +393,17 @@ function scene(e,n){
   if(e.eq.includes('bar'))s+='<circle class="br" cx="100" cy="-6" r="4.5"/>';
   return s;
 }
-function mk(host,e,sp=1){
+function mk(host,e,sp=1,vi=0){
   const n=++figN;
   host.innerHTML=`<svg class="fg ${S.sex}${e.front?' front':''}" viewBox="${e.vb}" aria-hidden="true">${scene(e,n)}</svg>`;
   const q=c=>[...host.querySelector(c).children];
-  const f={host,svg:host.firstChild,ex:e,acc:0,sp,paused:false,sex:S.sex,
+  const f={host,svg:host.firstChild,ex:e,vi,cur:e.vars?e.vars[vi%e.vars.length]:e,acc:0,sp,paused:false,sex:S.sex,
     sd:host.querySelector('.sd'),cT:host.querySelector(`#cT${n} polygon`),cB:host.querySelector(`#cB${n} polygon`),
     far:q('.far'),body:q('.body'),leg:q('.leg'),hd:q('.hd'),arm:q('.arm'),pl:host.querySelector('.pl')};
   figs.add(f);draw(f);return f;
 }
 function draw(f){
-  const p=poseAt(f.ex,f.acc),g=geom(p,f.sex,f.ex.front);
+  const p=poseAt(f.cur,f.acc),g=geom(p,f.sex,f.cur.front);
   const set=(els,ds)=>ds.forEach((d,i)=>els[i].setAttribute('d',d));
   const lg=l=>[...l.skin,...l.cloth,l.shoe];
   f.sd.setAttribute('cx',g.sd[0].toFixed(1));f.sd.setAttribute('rx',g.sd[1].toFixed(1));
@@ -500,11 +516,11 @@ function enter(i){
   R.idx=i;const p=R.ph[i];R.left=p.d;R.pb=Math.ceil(p.d);
   $('#run').dataset.ph=p.k;
   $('#rPh').textContent={prep:'Get ready',work:'Work',rest:'Rest'}[p.k];
-  $('#rName').textContent=p.e.n;
+  $('#rName').textContent=p.e.vars?p.e.n+': '+p.e.vars[p.r%p.e.vars.length].n:p.e.n;
   $('#rMeta').textContent=p.k==='prep'?`${R.n} exercise${R.n>1?'s':''} · ${fmt(R.tot)}`:`Exercise ${p.i+1} of ${R.n} · Set ${p.r+1} of ${p.kk}`;
   if(p.k==='work'){const nx=R.ph.slice(i+1).find(x=>x.k==='work');$('#rNext').textContent=nx?(nx.i===p.i?'':'Up next: '+nx.e.n):'Last one. Finish strong.'}
   else $('#rNext').textContent=p.k==='prep'?'First up · '+p.e.aim:p.r===0?'Up next · '+p.e.aim:''; // "Up next" only before a new exercise
-  RF=mk($('#rFig'),p.e,p.k==='work'?1:.6);RF.paused=!R.on;
+  RF=mk($('#rFig'),p.e,p.k==='work'?1:.6,p.r);RF.lock=true;RF.paused=!R.on;
   const prev=R.ph[i-1],off=prev&&prev.k==='work'&&prev.r===prev.kk-1&&p.k!=='prep'?(sDone(),.8):0;
   if(p.k==='work'){sWork(off);if(p.r===0)setTimeout(()=>say(p.e.n),off*1000+450)}
   else if(p.k==='rest')sRest(off);
@@ -514,7 +530,7 @@ function paint(){
   const p=R.ph[R.idx];
   $('#rTime').textContent=fmt(Math.max(0,Math.ceil(R.left)));
   let t='Starting soon';
-  if(p.k==='work')t=p.e.t==='hold'?'Hold steady · '+p.e.aim:`Rep ${Math.floor(RF.acc/p.e.cyc)+1} · aim ${p.e.aim}`;
+  if(p.k==='work')t=p.e.t==='hold'?'Hold steady · '+p.e.aim:`Rep ${Math.floor(RF.acc/RF.cur.cyc)+1}`+(p.e.vars?'':` · aim ${p.e.aim}`);
   else if(p.k==='rest')t='Breathe and shake it out';
   if($('#rReps').textContent!==t)$('#rReps').textContent=t;
   $('#rProg').style.width=((p.s+p.d-Math.max(0,R.left))/R.tot*100).toFixed(2)+'%';
@@ -589,7 +605,10 @@ function loop(now){
   for(const f of figs){
     if(!f.svg.isConnected){figs.delete(f);continue}
     if(f.paused||(R&&f!==RF)||!f.host.getClientRects().length)continue;
-    f.acc+=dt*f.sp;draw(f);
+    f.acc+=dt*f.sp;
+    // mixed exercises cycle through their moves in lists; the timer locks one move per set
+    if(f.ex.vars&&!f.lock&&f.acc>f.cur.cyc*4){f.vi=(f.vi+1)%f.ex.vars.length;f.cur=f.ex.vars[f.vi];f.acc=0}
+    draw(f);
   }
   tick(dt);
   requestAnimationFrame(loop);
