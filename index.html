@@ -521,12 +521,14 @@ let ac=null,wl=null;
 function beep(fr,d,at=0,type='sine',to=0,vol=.5){if(!S.snd)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(fr,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.015);g.gain.setValueAtTime(vol,t+d*.7);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.05)}catch(e){}}
 // Sound cues, made to be told apart at a glance:
 // work start = two fast rising buzzy beeps; rest start = a soft two-note chime;
-// all sets of an exercise finished = three identical high pings.
+// all sets of an exercise finished = three loud, clear high pings.
 const sWork=at=>{beep(880,.14,at,'square',0,.32);beep(1320,.3,at+.18,'square',0,.32)};
 // rest = soft two-note chime (like a meditation bell), quiet and slow to fade
 function chime(fr,at,d,vol){if(!S.snd)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const t=ac.currentTime+at;for(const[m,v]of[[1,1],[2.01,.25]]){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=fr*m;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol*v,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.05)}}catch(e){}}
 const sRest=at=>{chime(523,at,1.8,.28);chime(392,at+.45,2.2,.24)};
-const sDone=()=>{beep(1760,.12,0,'sine',0,.6);beep(1760,.12,.24,'sine',0,.6);beep(1760,.12,.48,'sine',0,.6)};
+const sDone=()=>{for(const at of[0,.3,.6]){beep(1568,.2,at,'triangle',0,.9);beep(784,.2,at,'sine',0,.5)}};
+// two small warning ticks at 2 s and 1 s before every switch between work and rest
+const sTick=()=>beep(1000,.07,0,'sine',0,.22);
 function say(t){if(!S.snd)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.05;speechSynthesis.speak(u)}catch(e){}}
 async function lock(){try{wl=await navigator.wakeLock.request('screen')}catch(e){wl=null}}
 function unlock(){try{wl&&wl.release()}catch(e){}wl=null}
@@ -557,7 +559,7 @@ function enter(i){
   if(p.k==='work'){const nx=R.ph.slice(i+1).find(x=>x.k==='work');$('#rNext').textContent=nx?(nx.i===p.i?'':'Up next: '+nx.e.n):'Last one. Finish strong.'}
   else $('#rNext').textContent=''; // the exercise name above already says what's coming; "Up next" only shows during the last set before a new exercise
   RF=mk($('#rFig'),p.k==='rest'?REST:p.e,p.k==='work'?1:.6,p.r);RF.lock=true;RF.paused=!R.on;
-  const prev=R.ph[i-1],off=prev&&prev.k==='work'&&prev.r===prev.kk-1&&p.k!=='prep'?(sDone(),.8):0;
+  const prev=R.ph[i-1],off=prev&&prev.k==='work'&&prev.r===prev.kk-1&&p.k!=='prep'?(sDone(),1):0;
   if(p.k==='work'){sWork(off);if(p.r===0)setTimeout(()=>say(p.e.n),off*1000+450)}
   else if(p.k==='rest')sRest(off);
   paint();
@@ -574,6 +576,7 @@ function paint(){
 function tick(dt){
   if(!R||R.fin||!R.on)return;
   R.left-=dt;const c=Math.ceil(R.left);
+  if(c<R.pb){R.pb=c;if(c===2||c===1)sTick()}
   if(R.left<=0){R.idx+1<R.ph.length?enter(R.idx+1):finish();return}
   paint();
 }
