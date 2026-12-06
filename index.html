@@ -328,6 +328,10 @@ for(const e of EX){
   e.vb=`${(x0-(w-(x1-x0))/2).toFixed(0)} ${y0} ${w.toFixed(0)} ${y1-y0}`;
 }
 const EXM=Object.fromEntries(EX.map(e=>[e.id,e]));
+// Rest figure: sitting cross-legged, hands on knees, breathing slowly (front view)
+const RSIT={H:[100,108],N:[100,127],P:[100,170],S:[90,129],s:[110,129],E:[79,150],W:[72,168],e:[121,150],w:[128,168],Q:[94,172],q:[106,172],K:[70,177],A:[106,183],T:[112,186],k:[130,177],a:[94,183],t:[88,186]};
+const REST={n:'Rest',front:1,eq:[],tempo:[2.2,2.4],hold:.3,P:[RSIT,{...RSIT,H:[100,105.5],N:[100,124.5],S:[89.5,126.5],s:[110.5,126.5],E:[78.5,149],e:[121.5,149]}].map(norm),vb:'22 78 156 118'};
+REST.cyc=REST.tempo[0]+REST.tempo[1]+2*REST.hold;
 
 const PRE=[
 {n:'Beginner full body',l:['squat','pushup','lunge','bridge','plank','jacks'],w:30,r:30,k:2},
@@ -516,9 +520,9 @@ const route=()=>show(location.hash==='#exercises'?'library':'workout');
 let ac=null,wl=null;
 function beep(fr,d,at=0,type='sine',to=0,vol=.5){if(!S.snd)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(fr,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.015);g.gain.setValueAtTime(vol,t+d*.7);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.05)}catch(e){}}
 // Sound cues, made to be told apart at a glance:
-// work start = three fast rising buzzy beeps; rest start = one long, low tone sliding down;
+// work start = two fast rising buzzy beeps; rest start = one long, low tone sliding down;
 // all sets of an exercise finished = three identical high pings.
-const sWork=at=>{beep(660,.12,at,'square',0,.32);beep(880,.12,at+.14,'square',0,.32);beep(1320,.28,at+.28,'square',0,.32)};
+const sWork=at=>{beep(880,.14,at,'square',0,.32);beep(1320,.3,at+.18,'square',0,.32)};
 const sRest=at=>beep(700,1.1,at,'triangle',260,.7);
 const sDone=()=>{beep(1760,.12,0,'sine',0,.6);beep(1760,.12,.24,'sine',0,.6);beep(1760,.12,.48,'sine',0,.6)};
 function say(t){if(!S.snd)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.05;speechSynthesis.speak(u)}catch(e){}}
@@ -550,7 +554,7 @@ function enter(i){
   $('#rMeta').textContent=p.k==='prep'?`${R.n} exercise${R.n>1?'s':''} · ${fmt(R.tot)}`:`Exercise ${p.i+1} of ${R.n} · Set ${p.r+1} of ${p.kk}`;
   if(p.k==='work'){const nx=R.ph.slice(i+1).find(x=>x.k==='work');$('#rNext').textContent=nx?(nx.i===p.i?'':'Up next: '+nx.e.n):'Last one. Finish strong.'}
   else $('#rNext').textContent=''; // the exercise name above already says what's coming; "Up next" only shows during the last set before a new exercise
-  RF=mk($('#rFig'),p.e,p.k==='work'?1:.6,p.r);RF.lock=true;RF.paused=!R.on;
+  RF=mk($('#rFig'),p.k==='rest'?REST:p.e,p.k==='work'?1:.6,p.r);RF.lock=true;RF.paused=!R.on;
   const prev=R.ph[i-1],off=prev&&prev.k==='work'&&prev.r===prev.kk-1&&p.k!=='prep'?(sDone(),.8):0;
   if(p.k==='work'){sWork(off);if(p.r===0)setTimeout(()=>say(p.e.n),off*1000+450)}
   else if(p.k==='rest')sRest(off);
@@ -561,7 +565,7 @@ function paint(){
   $('#rTime').textContent=fmt(Math.max(0,Math.ceil(R.left)));
   let t='Starting soon';
   if(p.k==='work')t=p.e.t==='hold'?'':`Rep ${Math.floor(RF.acc/RF.cur.cyc)+1}`+(p.e.vars?'':` · aim ${p.e.aim}`);
-  else if(p.k==='rest')t='Breathe and shake it out';
+  else if(p.k==='rest')t='Sit, relax and breathe slowly';
   if($('#rReps').textContent!==t)$('#rReps').textContent=t;
   $('#rProg').style.width=((p.s+p.d-Math.max(0,R.left))/R.tot*100).toFixed(2)+'%';
 }
