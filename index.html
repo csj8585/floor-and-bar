@@ -6,10 +6,6 @@
 <meta name="theme-color" content="#ff5b1f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Floor and Bar</title>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="apple-mobile-web-app-title" content="Floor & Bar">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -47,6 +43,8 @@ h2{font:700 25px/1.1 "Barlow Condensed",sans-serif;margin:0 0 6px}
 .mini{height:92px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
 .fg{display:block;width:100%;height:100%;background:#fff}
 .fg .sd{fill:#e6e6e2}
+.fg .bg~.sd{fill:#e2b691}
+.fg .bird{fill:none;stroke:#b06a55;stroke-width:1.6;stroke-linecap:round}
 .fg.m{--sk:#f1c7a0;--skd:#dcae84;--tp:#e0245e;--bt:#4a1d6e;--btd:#391556;--hr:#3a2417;--sh:#33333b;--shd:#24242a}
 .fg.f{--sk:#f6c5a5;--skd:#e2ab88;--tp:#9fb2ea;--bt:#e4473d;--btd:#c7362e;--hr:#3b2a22;--sh:#a9b8ec;--shd:#8e9ed6}
 .fg .sk{fill:var(--sk)}
@@ -333,6 +331,48 @@ JV.forEach(prepV);
 EX.splice(EX.findIndex(e=>e.id==='jacks')+1,0,{id:'mixjacks',n:'Mixed jumping jacks',c:'Bodyweight',t:'reps',aim:'One move per set',tempo:[.4,.4],hold:.06,front:1,vars:JV,
  P:JV.flatMap(v=>v.allP),
  cues:['Each set is a different move, in this order: '+JV.map(v=>v.n.toLowerCase()).join(', ')+'. Then it starts again.','Follow the figure; it shows the move for the current set','Keep a steady pace and land softly'],easy:'Step side to side instead of jumping.'});
+// Seoul Sunrise: Korea's 1977 national morning calisthenics (국민체조), 12 moves played in order as one flowing set.
+// Front-view helpers: mirror a point, rotate points around a pivot, shift a whole pose.
+const mx=v=>[200-v[0],v[1]];
+const rot=(v,c,deg)=>{const r=deg*Math.PI/180,x=v[0]-c[0],y=v[1]-c[1];return[c[0]+x*Math.cos(r)-y*Math.sin(r),c[1]+x*Math.sin(r)+y*Math.cos(r)]};
+const tilt=(p,deg,keys='HNSsEWew')=>{const o={...p};for(const k of keys)if(o[k])o[k]=rot(o[k],p.P,deg);return o};
+const lift=(p,dy)=>{const o={...p};for(const k in o)if(Array.isArray(o[k]))o[k]=[o[k][0],o[k][1]-dy];return o};
+// arms: [elbow, wrist] for the figure's right arm (viewer's left); the left arm mirrors it unless given
+const ARM={down:[[84,82],[82,106]],T:[[66,60],[42,62]],up:[[86,34],[83,10]],V:[[72,40],[56,22]],cross:[[90,84],[110,98]],hips:[[73,80],[91,99]],chest:[[71,64],[94,66]],side:[[70,74],[54,90]]};
+const arms=(a,b=a)=>({E:ARM[a][0],W:ARM[a][1],e:mx(ARM[b][0]),w:mx(ARM[b][1])});
+const LEG={tog:{K:[95,140],A:[95,178],T:[89,184],k:[105,140],a:[105,178],t:[111,184]},
+ wide:{K:[85,140],A:[79,178],T:[72,184],k:[115,140],a:[121,178],t:[128,184]},
+ stepL:{K:[95,140],A:[95,178],T:[89,184],k:[117,140],a:[124,178],t:[131,184]},
+ stepR:{K:[83,140],A:[76,178],T:[69,184],k:[105,140],a:[105,178],t:[111,184]},
+ kneeR:{K:[93,116],A:[91,148],T:[84,154],k:[105,140],a:[105,178],t:[111,184]},
+ kneeL:{K:[95,140],A:[95,178],T:[89,184],k:[107,116],a:[109,148],t:[116,154]}};
+const KF=(a,b,l='tog',o={})=>({...JIN,...arms(a,b),...LEG[l],...o});
+const toes=p=>({...lift(p,3),A:[p.A[0],p.A[1]-3],a:[p.a[0],p.a[1]-3],T:[p.T[0],p.T[1]],t:[p.t[0],p.t[1]]});
+// side view poses (facing right)
+const SUP={...STAND,E:[103,23],W:[105,-3]};
+const SBEND={H:[106,54],N:[101,70],P:[92,118],E:[128,72],W:[154,73],K:[115,146],A:[100,178]};
+const SFOLD={H:[138,146],N:[127,129],P:[90,102],E:[129,156],W:[125,180],K:[97,140],A:[100,178]};
+const SHIPS={...STAND,E:[90,80],W:[100,99]};
+const SBACK={H:[88,40],N:[93,56],P:[102,104],E:[84,82],W:[98,100],K:[106,141],A:[100,178]};
+const SSQ={H:[116,82],N:[107,95],P:[78,136],E:[134,95],W:[160,96],K:[114,144],A:[100,178]};
+const BREATH={n:'Deep breathing',tempo:[1.3,1.3,1.3,1.3],hold:.25,front:1,P:[KF('down'),KF('T'),toes(KF('up',undefined,'tog',{H:[100,35]})),KF('T')]};
+const KV=[
+ BREATH,
+ {n:'Knee bounce',tempo:[.5,.5,.5,.6],hold:.08,P:[STAND,SBEND,STAND,{...SUP,A:[100,174],T:[111,183]}]},
+ {n:'Arm swings',tempo:q4(.55),hold:.06,front:1,P:[KF('cross'),KF('T'),KF('up'),KF('T')]},
+ {n:'Neck rolls',tempo:q4(.7),hold:.25,front:1,P:[KF('hips','hips','wide',{H:[91,39]}),KF('hips','hips','wide',{H:[100,42]}),KF('hips','hips','wide',{H:[109,39]}),KF('hips','hips','wide',{H:[100,33]})]},
+ {n:'Chest opener',tempo:q4(.55),hold:.08,front:1,P:[KF('chest'),KF('V','V','stepR',{H:[100,34]}),KF('chest'),KF('V','V','stepL',{H:[100,34]})]},
+ {n:'Side bend',tempo:q4(.6),hold:.15,front:1,P:[KF('hips','hips','wide'),tilt(KF('up','hips','wide'),24),KF('hips','hips','wide'),tilt(KF('hips','up','wide'),-24)]},
+ {n:'Forward and back bend',tempo:q4(.7),hold:.15,P:[SHIPS,SFOLD,SHIPS,SBACK]},
+ {n:'Trunk twist',tempo:q4(.55),hold:.08,front:1,P:[KF('down','down','wide'),KF('T','chest','wide',{e:[97,66],w:[73,63],H:[96,36]}),KF('down','down','wide'),KF('chest','T','wide',{E:[103,66],W:[127,63],H:[104,36]})]},
+ {n:'Whole-body reach',tempo:q4(.6),hold:.1,P:[{...SUP,A:[100,174],T:[111,183]},SFOLD,SSQ,STAND]},
+ {n:'Jumping',tempo:q4(.26),hold:.04,front:1,P:[KF('hips','hips','tog'),lift(KF('hips','hips','tog',{A:[96,182],T:[93,190],a:[104,182],t:[107,190]}),12),KF('hips','hips','wide'),lift(KF('hips','hips','tog',{A:[96,182],T:[93,190],a:[104,182],t:[107,190]}),12)]},
+ {n:'Arms and legs',tempo:q4(.42),hold:.06,front:1,P:[KF('down'),KF('up','up','kneeR'),KF('T'),KF('up','up','kneeL')]},
+ {...BREATH,n:'Deep breathing (cool-down)'}];
+KV.forEach(prepV);
+EX.splice(EX.findIndex(e=>e.id==='mixjacks')+1,0,{id:'sunrise',n:'Seoul Sunrise',c:'Bodyweight',t:'reps',aim:'12 moves, about 4 min',tempo:[.5,.5],hold:.06,front:1,vars:KV,flow:1,bg:'sun',vbox:'6 -28 188 222',
+ P:KV.flatMap(v=>v.allP),
+ cues:['Korea’s 1977 national morning workout (국민체조). Everyone from schoolkids to office workers did it to music','Follow along through 12 moves: '+KV.map(v=>v.n.toLowerCase()).join(', '),'Move with the beat, big and loose, and breathe'],easy:'Skip the jumps and march in place instead.'});
 const CATS=['Bodyweight','Curl bar','Pull-up bar'];
 function norm(o){
   const p={...o},f=[0,0];delete p.off;delete p.front; // side view: far limbs sit exactly behind near ones
@@ -348,7 +388,7 @@ for(const e of EX){
   const xs=[],ys=[188];for(const p of e.P)for(const k in p)if(Array.isArray(p[k])){xs.push(p[k][0]);ys.push(p[k][1]-(k==='H'?6:0)-(k==='W'&&e.eq.includes('plate')?6:0))}
   if(e.eq.includes('bar'))ys.push(-14);
   const x0=Math.min(...xs)-18,x1=Math.max(...xs)+18,y0=Math.min(...ys)-20,y1=194,w=Math.max(x1-x0,90);
-  e.vb=`${(x0-(w-(x1-x0))/2).toFixed(0)} ${y0} ${w.toFixed(0)} ${y1-y0}`;
+  e.vb=e.vbox||`${(x0-(w-(x1-x0))/2).toFixed(0)} ${y0} ${w.toFixed(0)} ${y1-y0}`;
 }
 const EXM=Object.fromEntries(EX.map(e=>[e.id,e]));
 // Rest figure: sitting cross-legged, hands on knees, breathing slowly (front view)
@@ -360,7 +400,8 @@ const PRE=[
 {n:'Beginner full body',l:['squat','pushup','lunge','bridge','plank','jacks'],w:30,r:30,k:2},
 {n:'Curl bar basics',l:['curl','press','row','rdl','skull'],w:40,r:40,k:3},
 {n:'Pull-up bar starter',l:['hang','scap','negative','knee'],w:20,r:40,k:3},
-{n:'50min everyday',l:['mixjacks','pushup','bridge','squat','plank','bridge','pushup','squat','plank','mixjacks'],w:25,r:20,k:5,ov:{mixjacks:{w:40,k:10},plank:{w:60,k:3}}}];
+{n:'Seoul Sunrise',l:['sunrise'],w:240,r:0,k:1},
+{n:'50min everyday',l:['sunrise','mixjacks','pushup','bridge','squat','plank','bridge','pushup','squat','plank','mixjacks'],w:25,r:20,k:5,ov:{sunrise:{w:240,k:1},mixjacks:{w:40,k:10},plank:{w:60,k:3}}}];
 const clone=p=>({n:p.n,l:[...p.l],w:p.w,r:p.r,k:p.k});
 
 // ---------- figures ----------
@@ -438,7 +479,14 @@ function geom(p,sex,front){
 function scene(e,n){
   const ps=(c,k=1)=>`<path class="${c}"/>`.repeat(k);
   const legs=`${ps('sk',2)}${ps('bt',2)}${ps('sh')}`;
-  let s=`<defs><clipPath id="cT${n}"><polygon/></clipPath><clipPath id="cB${n}"><polygon/></clipPath></defs><ellipse class="sd" cy="189" ry="4.5"/>`;
+  let s=`<defs><clipPath id="cT${n}"><polygon/></clipPath><clipPath id="cB${n}"><polygon/></clipPath>${e.bg?`<linearGradient id="sky${n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb88c"/><stop offset=".45" stop-color="#ffd9b0"/><stop offset="1" stop-color="#fff1df"/></linearGradient><radialGradient id="glow${n}"><stop offset="0" stop-color="#fff3c4" stop-opacity=".9"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></radialGradient>`:''}</defs>`;
+  if(e.bg)s+=`<g class="bg"><rect x="-60" y="-80" width="320" height="300" fill="url(#sky${n})"/><circle cx="164" cy="30" r="40" fill="url(#glow${n})"/><circle cx="164" cy="30" r="16" fill="#ff8f4a"/><circle cx="161" cy="27" r="11" fill="#ffb15e" opacity=".6"/>
+<path d="M24 22q7-5 14 0q7-4 12 1" class="bird"/><path d="M44 8q5-4 10 0q5-3 9 1" class="bird"/>
+<path d="M-60 150Q-20 112 18 132Q46 98 84 126Q120 92 160 122Q196 104 260 140V194H-60Z" fill="#f2a48a" opacity=".55"/>
+<path d="M174 116V96M170 96h8l-1-6h-6z M173 90v-9" stroke="#d98a73" stroke-width="2.2" fill="#d98a73" opacity=".8"/>
+<path d="M-60 168Q-10 140 40 158Q90 134 140 156Q190 138 260 162V194H-60Z" fill="#e7876f" opacity=".7"/>
+<rect x="-60" y="182" width="320" height="40" fill="#f7d2b0"/></g>`;
+  s+='<ellipse class="sd" cy="189" ry="4.5"/>';
   if(e.eq.includes('bench'))s+='<path class="bn" d="M40 145h112v7H40z"/><path class="bl" d="M52 152V188M140 152V188"/>';
   if(e.eq.includes('bar'))s+='<path class="bl" d="M100 -6H400"/>';
   s+=`<g class="far">${ps('sk',3)}${legs}</g><g class="body"><path class="sk"/><path class="tp" clip-path="url(#cT${n})"/><path class="bt" clip-path="url(#cB${n})"/>${ps('sk')}</g><g class="leg">${legs}</g><g class="hd">${ps('sk')}${ps('hr',2)}</g><g class="arm">${ps('sk',3)}</g>`;
@@ -553,6 +601,44 @@ const sDone=()=>{chime(1047,0,1.1,.42);chime(1319,.32,1.1,.42);chime(1568,.64,1.
 // two small warning ticks at 2 s and 1 s before every switch between work and rest
 const sTick=()=>beep(1000,.07,0,'sine',0,.22);
 function say(t){if(!S.snd)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.05;speechSynthesis.speak(u)}catch(e){}}
+// ---------- Seoul Sunrise music ----------
+// An original, upbeat march written for this app (the 1977 recording is still under copyright).
+// If a file music/sunrise.mp3 sits next to the app, it plays that instead.
+const SONG=(()=>{
+  const M=[[[72,1],[76,1],[79,2],[79,1],[81,1],[79,2]],[[77,1],[81,1],[84,2],[81,1],[79,1],[77,2]],[[74,1],[79,1],[83,2],[81,1],[79,1],[77,1],[74,1]],[[76,2],[72,2],[67,2],[0,2]],
+    [[69,1],[72,1],[76,2],[76,1],[74,1],[72,2]],[[77,1],[76,1],[74,2],[72,1],[74,1],[77,2]],[[79,3],[77,1],[74,2],[71,2]],[[72,2],[76,1],[79,1],[84,4]],
+    [[77,2],[81,2],[84,3],[81,1]],[[79,2],[76,2],[72,3],[76,1]],[[74,2],[77,2],[81,2],[79,1],[77,1]],[[76,2],[74,2],[71,2],[67,2]],
+    [[72,1],[74,1],[76,1],[77,1],[79,2],[84,2]],[[81,2],[79,2],[76,2],[72,2]],[[74,1],[76,1],[77,1],[79,1],[83,2],[86,2]],[[84,4],[0,4]]];
+  const CH={C:[48,[60,64,67]],F:[53,[60,65,69]],G:[55,[59,62,67]],Am:[57,[57,60,64]],G7:[55,[59,65,67]],Dm:[50,[57,62,65]]};
+  const prog=['C','F','G','C','Am','F','G7','C','F','C','Dm','G','C','Am','G7','C'];
+  const mel=[];M.forEach((bar,b)=>{let i=b*8;for(const[n,l]of bar){mel[i]=[n,l];i+=l}});
+  return{mel,ch:prog.map(c=>CH[c]),len:128,step:60/128/2};
+})();
+let MU=null,mFile=null,mFileOk=false;
+try{mFile=new Audio('music/sunrise.mp3');mFile.loop=true;mFile.preload='auto';mFile.volume=.6;mFile.addEventListener('canplaythrough',()=>mFileOk=true,{once:true});mFile.addEventListener('error',()=>mFileOk=false)}catch(e){}
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+function note(fr,t,d,type,vol,dest,cut){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=fr;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(vol*.45,t+d*.5);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  if(cut){const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=cut;o.connect(f);f.connect(g)}else o.connect(g);g.connect(dest);o.start(t);o.stop(t+d+.05)}
+function noise(t,d,vol,freq,dest){const n=Math.floor(ac.sampleRate*d),b=ac.createBuffer(1,n,ac.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*(1-i/n);
+  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;f.type='bandpass';f.frequency.value=freq;g.gain.value=vol;s.connect(f);f.connect(g);g.connect(dest);s.start(t)}
+function schedMusic(){if(!MU)return;const st=SONG.step;
+  while(MU.t<ac.currentTime+.3){const i=MU.i%SONG.len,b=Math.floor(i/8),[root,tri]=SONG.ch[b],t=MU.t,m=SONG.mel[i],out=MU.g;
+    if(m&&m[0]){const d=m[1]*st*.95;note(mtof(m[0]),t,d+.05,'triangle',.5,out,0);note(mtof(m[0]),t,d,'square',.07,out,2600);note(mtof(m[0]+12),t,Math.min(d,.25),'sine',.12,out,0)}
+    if(i%4===0)note(mtof(root),t,st*1.8,'triangle',.55,out,0);            // oom
+    if(i%4===2){for(const c of tri)note(mtof(c),t,st*.9,'triangle',.13,out,1800);note(mtof(root+7),t,st*1.6,'triangle',.35,out,0)} // pah
+    if(i%4===2)noise(t,.12,.35,1900,out);                                    // snare on 2 and 4
+    if(i%2===1)noise(t,.04,.12,7000,out);                                    // soft hi-hat on the off-beats
+    MU.t+=st;MU.i++}}
+function musicOn(){if(!S.snd||MU)return;
+  if(mFileOk&&mFile){MU={file:1};try{mFile.play()}catch(e){}return}
+  try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();
+    const g=ac.createGain();g.gain.setValueAtTime(.0001,ac.currentTime);g.gain.exponentialRampToValueAtTime(.2,ac.currentTime+.6);g.connect(ac.destination);
+    MU={g,t:ac.currentTime+.15,i:0};MU.iv=setInterval(schedMusic,60);schedMusic()}catch(e){MU=null}}
+function musicOff(){if(!MU)return;
+  if(MU.file){try{mFile.pause()}catch(e){}}
+  else{clearInterval(MU.iv);const g=MU.g;try{g.gain.cancelScheduledValues(ac.currentTime);g.gain.setValueAtTime(g.gain.value,ac.currentTime);g.gain.linearRampToValueAtTime(0,ac.currentTime+.25);setTimeout(()=>g.disconnect(),600)}catch(e){}}
+  MU=null}
 async function lock(){try{wl=await navigator.wakeLock.request('screen')}catch(e){wl=null}}
 function unlock(){try{wl&&wl.release()}catch(e){}wl=null}
 
@@ -576,13 +662,14 @@ function enter(i){
   R.idx=i;const p=R.ph[i];R.left=p.d;R.pb=Math.ceil(p.d);
   $('#run').dataset.ph=p.k;
   $('#rPh').textContent={prep:'Get ready',work:'Work',rest:'Rest'}[p.k];
-  $('#rName').textContent=p.e.vars?p.e.vars[p.r%p.e.vars.length].n:p.e.n;
+  $('#rName').textContent=p.e.vars?p.e.vars[p.e.flow?0:p.r%p.e.vars.length].n:p.e.n;
   if(p.e.vars)$('#rPh').textContent+=' · '+p.e.n;
   $('#rMeta').textContent=p.k==='prep'?`${R.n} exercise${R.n>1?'s':''} · ${fmt(R.tot)}`:`Exercise ${p.i+1}/${R.n}`;
   $('#rSet').innerHTML=p.k==='prep'?'':`<b>Set ${p.r+1}/${p.kk}</b>`+(p.kk<=12?`<span class="dots">${Array.from({length:p.kk},(_,j)=>`<i class="${j<p.r?'d':j===p.r?'c':''}"></i>`).join('')}</span>`:'');
   if(p.k==='work'){const nx=R.ph.slice(i+1).find(x=>x.k==='work');$('#rNext').textContent=nx?(nx.i===p.i?'':'Up next: '+nx.e.n):'Last one. Finish strong.'}
   else $('#rNext').textContent=''; // the exercise name above already says what's coming; "Up next" only shows during the last set before a new exercise
-  RF=mk($('#rFig'),p.k==='rest'?REST:p.e,p.k==='work'?1:.6,p.r);RF.lock=true;RF.paused=!R.on;
+  RF=mk($('#rFig'),p.k==='rest'?REST:p.e,p.k==='work'?1:.6,p.e.flow?0:p.r);RF.lock=true;RF.paused=!R.on;
+  if(p.k==='work'&&p.e.flow&&R.on)musicOn();else musicOff();
   const prev=R.ph[i-1],off=prev&&prev.k==='work'&&prev.r===prev.kk-1&&p.k!=='prep'?(sDone(),1):0;
   if(p.k==='work'){sWork(off);if(p.r===0)setTimeout(()=>say(p.e.n),off*1000+450)}
   else if(p.k==='rest'&&!off)sRest(0); // after the end-of-exercise chimes, skip the rest chime
@@ -592,7 +679,10 @@ function paint(){
   const p=R.ph[R.idx];
   $('#rTime').textContent=fmt(Math.max(0,Math.ceil(R.left)));
   let t='Starting soon';
-  if(p.k==='work')t=p.e.t==='hold'?'':`Rep ${Math.floor(RF.acc/RF.cur.cyc)+1}`+(p.e.vars?'':` · aim ${p.e.aim}`);
+  if(p.k==='work'&&p.e.flow){const V=p.e.vars,mi=Math.min(V.length-1,Math.floor((p.d-R.left)/(p.d/V.length)));
+    if(RF.vi!==mi){RF.vi=mi;RF.cur=V[mi];RF.acc=0;$('#rName').textContent=V[mi].n;if(mi)say(V[mi].n)}
+    t=`Move ${mi+1}/${V.length}`}
+  else if(p.k==='work')t=p.e.t==='hold'?'':`Rep ${Math.floor(RF.acc/RF.cur.cyc)+1}`+(p.e.vars?'':` · aim ${p.e.aim}`);
   else if(p.k==='rest')t='Sit, relax and breathe slowly';
   if($('#rReps').textContent!==t)$('#rReps').textContent=t;
   $('#rProg').style.width=((p.s+p.d-Math.max(0,R.left))/R.tot*100).toFixed(2)+'%';
@@ -605,14 +695,14 @@ function tick(dt){
   paint();
 }
 function finish(){
-  R.fin=true;$('#run').dataset.ph='done';$('#rMain').hidden=true;$('#rDone').hidden=false;$('#rProg').style.width='100%';
+  R.fin=true;musicOff();$('#run').dataset.ph='done';$('#rMain').hidden=true;$('#rDone').hidden=false;$('#rProg').style.width='100%';
   $('#dSum').textContent=`${S.n} · ${R.n} exercise${R.n>1?'s':''} · ${fmt(R.tot)}. Nice work.`;
   sDone();beep(1175,.6,.8);setTimeout(()=>say('Workout complete. Nice work.'),1600);
   S.hist.unshift({n:S.n,d:new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}),t:fmt(R.tot)});
   S.hist=S.hist.slice(0,10);save();renderHist();unlock();
 }
-function closeRun(){R=null;RF=null;$('#run').hidden=true;$('#rFig').innerHTML='';document.body.style.overflow='';unlock();try{speechSynthesis.cancel()}catch(e){}}
-function pause(){if(!R||R.fin)return;R.on=!R.on;RF.paused=!R.on;$('#rPause').textContent=R.on?'Pause':'Resume'}
+function closeRun(){musicOff();R=null;RF=null;$('#run').hidden=true;$('#rFig').innerHTML='';document.body.style.overflow='';unlock();try{speechSynthesis.cancel()}catch(e){}}
+function pause(){if(!R||R.fin)return;R.on=!R.on;RF.paused=!R.on;const p=R.ph[R.idx];if(R.on&&p.k==='work'&&p.e.flow)musicOn();else musicOff();$('#rPause').textContent=R.on?'Pause':'Resume'}
 
 // ---------- events ----------
 document.addEventListener('click',ev=>{
@@ -658,7 +748,7 @@ document.addEventListener('change',ev=>{const t=ev.target;if(!t.classList||!t.cl
   if(id)setOv(id,k,v);else S[k]=v;renderW();});
 document.addEventListener('focusin',ev=>{if(ev.target.classList&&ev.target.classList.contains('tv'))ev.target.select()});
 document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.classList&&ev.target.classList.contains('tv'))ev.target.blur()});
-$('#snd').addEventListener('change',e=>{S.snd=e.target.checked;save()});
+$('#snd').addEventListener('change',e=>{S.snd=e.target.checked;save();if(!S.snd)musicOff()});
 document.addEventListener('keydown',e=>{if(R&&!R.fin&&e.code==='Space'){e.preventDefault();pause()}});
 document.addEventListener('visibilitychange',()=>{if(R&&!R.fin&&document.visibilityState==='visible')lock()});
 addEventListener('hashchange',route);
@@ -678,7 +768,6 @@ function loop(now){
   requestAnimationFrame(loop);
 }
 renderW();route();requestAnimationFrame(loop);
-try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 }
 </script>
 </body>
