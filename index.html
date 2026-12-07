@@ -199,6 +199,7 @@ select{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:
       <div class="tot"><span>Total time</span><b id="tot"></b></div>
       <div class="sub" id="totNote"></div>
       <label class="tog"><input type="checkbox" id="snd"> Beeps, voice cues and music</label>
+      <label class="tog"><input type="checkbox" id="ntf"> Notify me when the app is in the background</label>
       <button class="go" data-act="start">Start workout</button>
       <div class="hist" id="hist"></div>
     </aside>
@@ -375,7 +376,7 @@ const KV=[
 KV.forEach(prepV);
 EX.splice(EX.findIndex(e=>e.id==='mixjacks')+1,0,{id:'sunrise',n:'Seoul Sunrise',c:'Bodyweight',t:'reps',aim:'12 moves, about 4 min',tempo:[.5,.5],hold:.06,front:1,vars:KV,flow:1,bg:'sun',vbox:'6 -28 188 222',
  P:KV.flatMap(v=>v.allP),
- cues:['Korea’s 1977 national morning workout (국민체조). Everyone from schoolkids to office workers did it to music','Follow along through 12 moves: '+KV.map(v=>v.n.toLowerCase()).join(', '),'Move with the beat, big and loose, and breathe'],easy:'Skip the jumps and march in place instead.'});
+ cues:['A classic 12-move full-body warm-up, done to music from head to toe','Follow along through 12 moves: '+KV.map(v=>v.n.toLowerCase()).join(', '),'Move with the beat, big and loose, and breathe'],easy:'Skip the jumps and march in place instead.'});
 const CATS=['Bodyweight','Curl bar','Pull-up bar'];
 function norm(o){
   const p={...o},f=[0,0];delete p.off;delete p.front; // side view: far limbs sit exactly behind near ones
@@ -521,8 +522,8 @@ function draw(f){
 // ---------- state ----------
 function load(){
   try{const v=JSON.parse(localStorage.getItem('floorbar1'));
-    if(v&&Array.isArray(v.l)){v.l=v.l.filter(id=>EXM[id]);v.w=+v.w||30;v.r=+v.r>=0?+v.r:30;v.k=+v.k||2;v.hist=Array.isArray(v.hist)?v.hist:[];v.snd=v.snd!==false;v.n=String(v.n||'My workout');v.ov=v.ov&&typeof v.ov==='object'?v.ov:{};v.sex=v.sex==='f'?'f':'m';v.mine=typeof v.mine==='string'?v.mine:null;v.saved=Array.isArray(v.saved)?v.saved.filter(x=>x&&Array.isArray(x.l)).map(x=>({n:String(x.n).slice(0,40),l:x.l.filter(id=>EXM[id]),w:+x.w||30,r:+x.r>=0?+x.r:30,k:+x.k||2,ov:x.ov&&typeof x.ov==='object'?x.ov:{}})):[];return v}}catch(e){}
-  return {...clone(PRE[0]),snd:true,hist:[],ov:{},sex:'m',saved:[],mine:null};
+    if(v&&Array.isArray(v.l)){v.l=v.l.filter(id=>EXM[id]);v.w=+v.w||30;v.r=+v.r>=0?+v.r:30;v.k=+v.k||2;v.hist=Array.isArray(v.hist)?v.hist:[];v.snd=v.snd!==false;v.ntf=v.ntf!==false;v.n=String(v.n||'My workout');v.ov=v.ov&&typeof v.ov==='object'?v.ov:{};v.sex=v.sex==='f'?'f':'m';v.mine=typeof v.mine==='string'?v.mine:null;v.saved=Array.isArray(v.saved)?v.saved.filter(x=>x&&Array.isArray(x.l)).map(x=>({n:String(x.n).slice(0,40),l:x.l.filter(id=>EXM[id]),w:+x.w||30,r:+x.r>=0?+x.r:30,k:+x.k||2,ov:x.ov&&typeof x.ov==='object'?x.ov:{}})):[];return v}}catch(e){}
+  return {...clone(PRE[0]),snd:true,ntf:true,hist:[],ov:{},sex:'m',saved:[],mine:null};
 }
 const S=load();
 const save=()=>{try{localStorage.setItem('floorbar1',JSON.stringify(S))}catch(e){}};
@@ -564,7 +565,7 @@ function renderPanel(){
   const t=fmt(total()),n=S.l.length;
   $('#tot').textContent=t;$('#tot2').textContent=t;
   $('#totNote').textContent=n?`${n} exercise${n>1?'s':''}, plus a 10 s countdown. Tap Edit on an exercise to give it its own times.`:'Add an exercise to start';
-  $('#snd').checked=S.snd;
+  $('#snd').checked=S.snd;$('#ntf').checked=S.ntf;
   document.querySelectorAll('[data-act=start]').forEach(b=>b.disabled=!n);
   save();
 }
@@ -643,11 +644,30 @@ function musicOff(){if(!MU)return;
 async function lock(){try{wl=await navigator.wakeLock.request('screen')}catch(e){wl=null}}
 function unlock(){try{wl&&wl.release()}catch(e){}wl=null}
 
+// ---------- background ----------
+// Phones pause hidden web pages, so the timer runs on the real clock and catches up when it can.
+// A notification marks each switch while the app is in the background (where the phone allows it).
+const canN=()=>'Notification' in window;
+function askN(){try{if(S.ntf&&canN()&&Notification.permission==='default')Notification.requestPermission().catch?.(()=>{})}catch(e){}}
+function notify(title,body){
+  if(!S.ntf||!document.hidden||!canN()||Notification.permission!=='granted')return;
+  const o={body,tag:'floorbar',renotify:true,icon:'icon-192.png',badge:'icon-192.png',vibrate:[180,90,180]};
+  const plain=()=>{try{new Notification(title,o)}catch(e){}};
+  try{navigator.serviceWorker?navigator.serviceWorker.getRegistration().then(r=>r?r.showNotification(title,o):plain()).catch(plain):plain()}catch(e){plain()}
+}
+// a quiet, steady signal keeps the phone's audio running so beeps can still play in the background
+let KA=null;
+function keepAwake(on){try{
+  if(on&&!KA&&ac&&S.snd){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=40;g.gain.value=.0015;o.connect(g);g.connect(ac.destination);o.start();KA=o}
+  else if(!on&&KA){KA.stop();KA=null}}catch(e){KA=null}}
+function runClock(){if(!R)return;const n=performance.now(),dt=(n-(R.lt||n))/1000;R.lt=n;tick(dt)}
+
 // ---------- timer ----------
 let R=null,RF=null;
 function startRun(){
   if(!S.l.length)return;
   try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
+  askN();
   const L=S.l.map(id=>EXM[id]),n=L.length,ph=[{k:'prep',d:10,e:L[0],r:0,i:0,kk:eff(S.l[0]).k}];
   for(let i=0;i<n;i++){const f=eff(S.l[i]);for(let r=0;r<f.k;r++){
     ph.push({k:'work',d:f.w,e:L[i],r,i,kk:f.k});
@@ -657,9 +677,9 @@ function startRun(){
   R={ph,n,idx:0,left:0,on:true,fin:false,tot:a};RF=null;
   $('#run').hidden=false;$('#rMain').hidden=false;$('#rDone').hidden=true;$('#rPause').textContent='Pause';
   document.body.style.overflow='hidden';
-  enter(0);lock();
+  R.lt=performance.now();enter(0);lock();keepAwake(true);
 }
-function enter(i){
+function enter(i,quiet){
   R.idx=i;const p=R.ph[i];R.left=p.d;R.pb=Math.ceil(p.d);
   $('#run').dataset.ph=p.k;
   $('#rPh').textContent={prep:'Get ready',work:'Work',rest:'Rest'}[p.k];
@@ -671,9 +691,13 @@ function enter(i){
   else $('#rNext').textContent=''; // the exercise name above already says what's coming; "Up next" only shows during the last set before a new exercise
   RF=mk($('#rFig'),p.k==='rest'?REST:p.e,p.k==='work'?1:.6,p.e.flow?0:p.r);RF.lock=true;RF.paused=!R.on;
   if(p.k==='work'&&p.e.flow&&R.on)musicOn();else musicOff();
+  if(!quiet){
   const prev=R.ph[i-1],off=prev&&prev.k==='work'&&prev.r===prev.kk-1&&p.k!=='prep'?(sDone(),1):0;
   if(p.k==='work'){sWork(off);if(p.r===0)setTimeout(()=>say(p.e.n),off*1000+450)}
   else if(p.k==='rest'&&!off)sRest(0); // after the end-of-exercise chimes, skip the rest chime
+  if(p.k==='work')notify(`Work · ${p.e.n}`,`Set ${p.r+1}/${p.kk} · ${fT(p.d)} · Exercise ${p.i+1}/${R.n}`);
+  else if(p.k==='rest')notify(`Rest · ${fT(p.d)}`,`Next: ${p.e.n}, set ${p.r+1}/${p.kk}`);
+  }
   paint();
 }
 function paint(){
@@ -690,19 +714,23 @@ function paint(){
 }
 function tick(dt){
   if(!R||R.fin||!R.on)return;
-  R.left-=dt;const c=Math.ceil(R.left);
+  R.left-=dt;
+  // after time in the background, skip ahead through every interval that has already passed
+  if(R.left<=0){while(R.left<=0){const over=-R.left;if(R.idx+1>=R.ph.length){finish();return}
+      enter(R.idx+1,over>=R.ph[R.idx+1].d);R.left-=over}
+    R.pb=Math.ceil(R.left);paint();return}
+  const c=Math.ceil(R.left);
   if(c<R.pb){R.pb=c;if(c===2||c===1)sTick()}
-  if(R.left<=0){R.idx+1<R.ph.length?enter(R.idx+1):finish();return}
   paint();
 }
 function finish(){
-  R.fin=true;musicOff();$('#run').dataset.ph='done';$('#rMain').hidden=true;$('#rDone').hidden=false;$('#rProg').style.width='100%';
+  R.fin=true;musicOff();keepAwake(false);notify('Workout complete','Nice work.');$('#run').dataset.ph='done';$('#rMain').hidden=true;$('#rDone').hidden=false;$('#rProg').style.width='100%';
   $('#dSum').textContent=`${S.n} · ${R.n} exercise${R.n>1?'s':''} · ${fmt(R.tot)}. Nice work.`;
   sDone();beep(1175,.6,.8);setTimeout(()=>say('Workout complete. Nice work.'),1600);
   S.hist.unshift({n:S.n,d:new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}),t:fmt(R.tot)});
   S.hist=S.hist.slice(0,10);save();renderHist();unlock();
 }
-function closeRun(){musicOff();R=null;RF=null;$('#run').hidden=true;$('#rFig').innerHTML='';document.body.style.overflow='';unlock();try{speechSynthesis.cancel()}catch(e){}}
+function closeRun(){musicOff();keepAwake(false);R=null;RF=null;$('#run').hidden=true;$('#rFig').innerHTML='';document.body.style.overflow='';unlock();try{speechSynthesis.cancel()}catch(e){}}
 function pause(){if(!R||R.fin)return;R.on=!R.on;RF.paused=!R.on;const p=R.ph[R.idx];if(R.on&&p.k==='work'&&p.e.flow)musicOn();else musicOff();$('#rPause').textContent=R.on?'Pause':'Resume'}
 
 // ---------- events ----------
@@ -751,7 +779,9 @@ document.addEventListener('focusin',ev=>{if(ev.target.classList&&ev.target.class
 document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.classList&&ev.target.classList.contains('tv'))ev.target.blur()});
 $('#snd').addEventListener('change',e=>{S.snd=e.target.checked;save();if(!S.snd)musicOff()});
 document.addEventListener('keydown',e=>{if(R&&!R.fin&&e.code==='Space'){e.preventDefault();pause()}});
-document.addEventListener('visibilitychange',()=>{if(R&&!R.fin&&document.visibilityState==='visible')lock()});
+document.addEventListener('visibilitychange',()=>{if(R&&!R.fin&&document.visibilityState==='visible'){try{ac&&ac.resume()}catch(e){}runClock();lock()}});
+setInterval(runClock,250); // keeps counting when the screen is hidden and the phone still lets the page run
+$('#ntf').addEventListener('change',e=>{S.ntf=e.target.checked;save();askN()});
 addEventListener('hashchange',route);
 
 let last=performance.now();
@@ -765,7 +795,7 @@ function loop(now){
     if(f.ex.vars&&!f.lock&&f.acc>Math.max(f.cur.cyc*2,3)){f.vi=(f.vi+1)%f.ex.vars.length;f.cur=f.ex.vars[f.vi];f.acc=0;if(f.lab)f.lab.textContent=f.cur.n}
     draw(f);
   }
-  tick(dt);
+  runClock();
   requestAnimationFrame(loop);
 }
 renderW();route();requestAnimationFrame(loop);
