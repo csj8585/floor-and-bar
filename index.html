@@ -309,11 +309,14 @@ const VPJ={n:'Plank jacks',tempo:[.34,.34],hold:.06,P:[PLK,{...PLK,k:[73,156],a:
 const SC1={H:[100,36],N:[100,52],P:[100,100],E:[122,41],W:[143,26],e:[122,71],w:[143,86],K:[116,134],A:[120,170],T:[132,174],k:[88,136],a:[78,170],t:[86,178]};
 const SC2={...SC1,E:[122,71],W:[143,86],e:[122,41],w:[143,26],K:[88,136],A:[78,170],T:[86,178],k:[116,134],a:[120,170],t:[132,174]};
 const HP0={...JIN,E:[74,70],W:[86,66],e:[126,70],w:[114,66]},HP1={...JIN,E:[88,66],W:[96,64],e:[112,66],w:[104,64]};
+// Buttkick jacks, side view: arms swing overhead while one heel kicks back to the glutes, legs alternating
+const BK0={H:[100,36],N:[100,52],P:[100,102],E:[101,80],W:[103,106],K:[101,139],A:[100,176],T:[112,180]};
+const BKUP={E:[103,26],W:[106,0]};
 const JV=[
  VJJ,
  {n:'Vertical press jacks',tempo:[.4,.4],hold:.06,front:1,P:[{...JIN,E:[76,76],W:[78,54],e:[124,76],w:[122,54]},{...JIN,E:[86,32],W:[84,8],e:[114,32],w:[116,8],...JOUT}]},
  {n:'L-raise jacks',tempo:q4(.36),hold:.06,front:1,P:[JIN,{...JIN,...JOUT,E:[67,59],W:[44,60],e:[110,64],w:[106,62]},JIN,{...JIN,...JOUT,E:[90,64],W:[94,62],e:[133,59],w:[156,60]}]},
- {n:'Buttkick jacks',tempo:q4(.34),hold:.06,front:1,P:[JIN,{...JUP,K:[83,139],A:[72,176],T:[65,183],k:[109,142],a:[111,152],t:[112,158]},JIN,{...JUP,k:[117,139],a:[128,176],t:[135,183],K:[91,142],A:[89,152],T:[88,158]}]},
+ {n:'Buttkick jacks',tempo:q4(.34),hold:.06,P:[BK0,{...BK0,...BKUP,K:[99,140],A:[76,116],T:[66,121],k:[101,139],a:[100,176],t:[112,180]},BK0,{...BK0,...BKUP,k:[99,140],a:[76,116],t:[66,121]}]},
  {n:'Seal jacks',tempo:[.38,.38],hold:.06,front:1,P:[{...JIN,E:[80,66],W:[98,64],e:[120,66],w:[102,64]},{...JIN,...JARM,...JOUT}]},
  {n:'Horizontal press with high knees',tempo:q4(.32),hold:.05,front:1,P:[HP0,{...HP1,K:[94,112],A:[92,142],T:[86,150]},HP0,{...HP1,k:[106,112],a:[108,142],t:[114,150]}]},
  {n:'Scissor jacks',tempo:[.4,.4],hold:.06,P:[SC1,SC2]},
