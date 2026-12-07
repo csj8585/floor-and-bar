@@ -28,6 +28,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--rest);outline-offset:2px}
 .top{background:var(--go);color:#111;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding:max(12px,env(safe-area-inset-top,0px)) max(5vw,16px) 12px}
 .fg{cursor:pointer}
+.xn{cursor:pointer}
 .brand{font:700 30px/1 "Barlow Condensed",sans-serif;letter-spacing:-.01em}
 .tabs{display:flex}
 .tabs button{min-height:44px;padding:0 18px;background:transparent;border:2px solid #111;color:#111;font-weight:600}
@@ -185,7 +186,7 @@ select{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:
       <div class="mine" id="mine"></div>
       <div class="save"><input id="routineName" maxlength="40" placeholder="Name this routine" autocomplete="off" aria-label="Routine name"><button class="btn" data-act="save">Save routine</button><span class="sub" id="saveMsg" role="status"></span></div>
       <ol class="list" id="list"></ol>
-      <p class="sub" style="margin:10px 0 0">Tap any figure to switch between male and female.</p>
+      <p class="sub" style="margin:10px 0 0">Tap any figure to switch between male and female. Tap an exercise name to switch names between English and Korean.</p>
       <div class="add">
         <select id="addSel" aria-label="Exercise to add"></select>
         <button class="btn" data-act="add">Add</button>
@@ -209,7 +210,7 @@ select{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:
 
 <section id="v-library" class="band" hidden>
   <h1>Exercises</h1>
-  <p class="sub hint">Tap any figure to switch between male and female.</p>
+  <p class="sub hint">Tap any figure to switch between male and female. Tap an exercise name to switch names between English and Korean.</p>
   <div class="chips" id="filters"></div>
   <div class="grid" id="lib"></div>
 </section>
@@ -217,7 +218,7 @@ select{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:
 <div id="run" class="run" data-ph="prep" hidden>
   <div class="rtop"><button class="btn" id="rStop" data-act="stop">End</button><span class="meta" id="rMeta"></span></div>
   <div class="rbody" id="rMain">
-    <div><div class="rph" id="rPh"></div><div class="rname" id="rName"></div><div class="rfig" id="rFig"></div></div>
+    <div><div class="rph" id="rPh"></div><div class="rname xn" id="rName" data-act="lang"></div><div class="rfig" id="rFig"></div></div>
     <div>
       <div class="rset" id="rSet"></div>
       <div class="rtime" id="rTime">0:10</div>
@@ -335,7 +336,7 @@ JV.forEach(prepV);
 EX.splice(EX.findIndex(e=>e.id==='jacks')+1,0,{id:'mixjacks',n:'Mixed jumping jacks',c:'Bodyweight',t:'reps',aim:'One move per set',tempo:[.4,.4],hold:.06,front:1,vars:JV,
  P:JV.flatMap(v=>v.allP),
  cues:['Each set is a different move, in this order: '+JV.map(v=>v.n.toLowerCase()).join(', ')+'. Then it starts again.','Follow the figure; it shows the move for the current set','Keep a steady pace and land softly'],easy:'Step side to side instead of jumping.'});
-// Seoul Sunrise: Korea's 1977 national morning calisthenics (국민체조), 12 moves played in order as one flowing set.
+// Full-Body Warm-Up Flow: based on Korea's 1977 national morning calisthenics (국민체조), 12 moves played in order as one flowing set.
 // Front-view helpers: mirror a point, rotate points around a pivot, shift a whole pose.
 const mx=v=>[200-v[0],v[1]];
 const rot=(v,c,deg)=>{const r=deg*Math.PI/180,x=v[0]-c[0],y=v[1]-c[1];return[c[0]+x*Math.cos(r)-y*Math.sin(r),c[1]+x*Math.sin(r)+y*Math.cos(r)]};
@@ -374,7 +375,7 @@ const KV=[
  {n:'Arms and legs',tempo:q4(.42),hold:.06,front:1,P:[KF('down'),KF('up','up','kneeR'),KF('T'),KF('up','up','kneeL')]},
  {...BREATH,n:'Deep breathing (cool-down)'}];
 KV.forEach(prepV);
-EX.splice(EX.findIndex(e=>e.id==='mixjacks')+1,0,{id:'sunrise',n:'Seoul Sunrise',c:'Bodyweight',t:'reps',aim:'12 moves, about 4 min',tempo:[.5,.5],hold:.06,front:1,vars:KV,flow:1,bg:'sun',vbox:'6 -28 188 222',
+EX.splice(EX.findIndex(e=>e.id==='mixjacks')+1,0,{id:'sunrise',n:'Full-Body Warm-Up Flow',c:'Bodyweight',t:'reps',aim:'12 moves, about 4 min',tempo:[.5,.5],hold:.06,front:1,vars:KV,flow:1,bg:'sun',vbox:'6 -28 188 222',
  P:KV.flatMap(v=>v.allP),
  cues:['A classic 12-move full-body warm-up, done to music from head to toe','Follow along through 12 moves: '+KV.map(v=>v.n.toLowerCase()).join(', '),'Move with the beat, big and loose, and breathe'],easy:'Skip the jumps and march in place instead.'});
 const CATS=['Bodyweight','Curl bar','Pull-up bar'];
@@ -395,6 +396,13 @@ for(const e of EX){
   e.vb=e.vbox||`${(x0-(w-(x1-x0))/2).toFixed(0)} ${y0} ${w.toFixed(0)} ${y1-y0}`;
 }
 const EXM=Object.fromEntries(EX.map(e=>[e.id,e]));
+// Korean names: tapping any exercise name switches every exercise and move name in the app (S.ko)
+const KO={squat:'맨몸 스쿼트',pushup:'팔굽혀펴기',lunge:'리버스 런지',bridge:'글루트 브리지',plank:'엘보 플랭크',jacks:'팔벌려뛰기',mixjacks:'믹스 팔벌려뛰기',sunrise:'국민체조',
+ curl:'바이셉스 컬',press:'오버헤드 프레스',row:'벤트오버 로우',rdl:'루마니안 데드리프트',skull:'스컬 크러셔',hang:'데드 행',scap:'스캐풀러 풀업',negative:'네거티브 풀업',knee:'행잉 니 레이즈'};
+for(const e of EX)e.ko=KO[e.id];
+['팔벌려뛰기','버티컬 프레스 잭','L-레이즈 잭','버트킥 잭','실 잭','호리즌탈 프레스 + 하이니','시저 잭','점핑잭 스쿼트','팔벌려뛰기 + 포워드 잭','플랭크 잭 2회 + 팔벌려뛰기 2회'].forEach((k,i)=>JV[i].ko=k);
+['숨쉬기 운동','다리 운동','팔 운동','목 운동','가슴 운동','옆구리 운동','등배 운동','몸통 운동','온몸 운동','뜀뛰기 운동','팔다리 운동','숨쉬기 운동 (정리)'].forEach((k,i)=>KV[i].ko=k);
+const nm=o=>S.ko&&o.ko?o.ko:o.n;
 // Rest figure: sitting cross-legged, hands on knees, breathing slowly (front view)
 const RSIT={H:[100,108],N:[100,127],P:[100,170],S:[90,129],s:[110,129],E:[79,150],W:[72,168],e:[121,150],w:[128,168],Q:[94,172],q:[106,172],K:[70,177],A:[106,183],T:[112,186],k:[130,177],a:[94,183],t:[88,186]};
 const REST={n:'Rest',front:1,eq:[],tempo:[2.2,2.4],hold:.3,P:[RSIT,{...RSIT,H:[100,105.5],N:[100,124.5],S:[89.5,126.5],s:[110.5,126.5],E:[78.5,149],e:[121.5,149]}].map(norm),vb:'22 78 156 118'};
@@ -404,7 +412,7 @@ const PRE=[
 {n:'Beginner full body',l:['squat','pushup','lunge','bridge','plank','jacks'],w:30,r:30,k:2},
 {n:'Curl bar basics',l:['curl','press','row','rdl','skull'],w:40,r:40,k:3},
 {n:'Pull-up bar starter',l:['hang','scap','negative','knee'],w:20,r:40,k:3},
-{n:'Seoul Sunrise',l:['sunrise'],w:240,r:0,k:1},
+{n:'Full-Body Warm-Up Flow',l:['sunrise'],w:240,r:0,k:1},
 {n:'50min everyday',l:['sunrise','mixjacks','pushup','bridge','squat','plank','bridge','pushup','squat','plank','mixjacks'],w:25,r:20,k:5,ov:{sunrise:{w:240,k:1},mixjacks:{w:40,k:10},plank:{w:60,k:3}}}];
 const clone=p=>({n:p.n,l:[...p.l],w:p.w,r:p.r,k:p.k});
 
@@ -505,7 +513,7 @@ function mk(host,e,sp=1,vi=0){
   const f={host,svg:host.firstChild,ex:e,vi,cur:e.vars?e.vars[vi%e.vars.length]:e,acc:0,sp,paused:false,sex:S.sex,
     sd:host.querySelector('.sd'),cT:host.querySelector(`#cT${n} polygon`),cB:host.querySelector(`#cB${n} polygon`),
     far:q('.far'),body:q('.body'),leg:q('.leg'),hd:q('.hd'),arm:q('.arm'),pl:host.querySelector('.pl')};
-  if(e.vars){f.lab=document.createElement('span');f.lab.className='vlab';f.lab.textContent=f.cur.n;host.appendChild(f.lab)}
+  if(e.vars){f.lab=document.createElement('span');f.lab.className='vlab';f.lab.textContent=nm(f.cur);host.appendChild(f.lab)}
   figs.add(f);draw(f);return f;
 }
 function draw(f){
@@ -522,8 +530,8 @@ function draw(f){
 // ---------- state ----------
 function load(){
   try{const v=JSON.parse(localStorage.getItem('floorbar1'));
-    if(v&&Array.isArray(v.l)){v.l=v.l.filter(id=>EXM[id]);v.w=+v.w||30;v.r=+v.r>=0?+v.r:30;v.k=+v.k||2;v.hist=Array.isArray(v.hist)?v.hist:[];v.snd=v.snd!==false;v.ntf=v.ntf!==false;v.n=String(v.n||'My workout');v.ov=v.ov&&typeof v.ov==='object'?v.ov:{};v.sex=v.sex==='f'?'f':'m';v.mine=typeof v.mine==='string'?v.mine:null;v.saved=Array.isArray(v.saved)?v.saved.filter(x=>x&&Array.isArray(x.l)).map(x=>({n:String(x.n).slice(0,40),l:x.l.filter(id=>EXM[id]),w:+x.w||30,r:+x.r>=0?+x.r:30,k:+x.k||2,ov:x.ov&&typeof x.ov==='object'?x.ov:{}})):[];return v}}catch(e){}
-  return {...clone(PRE[0]),snd:true,ntf:true,hist:[],ov:{},sex:'m',saved:[],mine:null};
+    if(v&&Array.isArray(v.l)){v.l=v.l.filter(id=>EXM[id]);v.w=+v.w||30;v.r=+v.r>=0?+v.r:30;v.k=+v.k||2;v.hist=Array.isArray(v.hist)?v.hist:[];v.snd=v.snd!==false;v.ntf=v.ntf!==false;v.ko=v.ko===true;if(v.n==='Seoul Sunrise')v.n='Full-Body Warm-Up Flow';v.n=String(v.n||'My workout');v.ov=v.ov&&typeof v.ov==='object'?v.ov:{};v.sex=v.sex==='f'?'f':'m';v.mine=typeof v.mine==='string'?v.mine:null;v.saved=Array.isArray(v.saved)?v.saved.filter(x=>x&&Array.isArray(x.l)).map(x=>({n:String(x.n).slice(0,40),l:x.l.filter(id=>EXM[id]),w:+x.w||30,r:+x.r>=0?+x.r:30,k:+x.k||2,ov:x.ov&&typeof x.ov==='object'?x.ov:{}})):[];return v}}catch(e){}
+  return {...clone(PRE[0]),snd:true,ntf:true,ko:false,hist:[],ov:{},sex:'m',saved:[],mine:null};
 }
 const S=load();
 const save=()=>{try{localStorage.setItem('floorbar1',JSON.stringify(S))}catch(e){}};
@@ -556,7 +564,7 @@ function renderW(){
   L.innerHTML=S.l.length?S.l.map((id,i)=>{const e=EXM[id],f=eff(id),o=S.ov[id]||{},op=openId===id;
     const v=(k,t)=>o[k]!=null?`<b class="cu">${t}</b>`:t;
     const st=(k,lab,val,dn,up)=>`<div class="st"><span>${lab}${o[k]!=null?' <small class="cu">custom</small>':''}</span><div class="ctl"><button class="ib" data-act="ostep" data-id="${id}" data-k="${k}" data-d="-1" aria-label="${dn}">−</button><input class="tv" data-oid="${id}" data-k="${k}" value="${val}" inputmode="${k==='k'?'numeric':'text'}" autocomplete="off" aria-label="${lab} for ${e.n}"><button class="ib" data-act="ostep" data-id="${id}" data-k="${k}" data-d="1" aria-label="${up}">+</button></div></div>`;
-    return `<li class="row"><div class="mini" data-fig="${id}"></div><div><div class="nm">${i+1}. ${e.n}</div><div class="sub">${v('w',fT(f.w)+' work')} · ${v('r',fT(f.r)+' rest')} · ${v('k',f.k+' set'+(f.k>1?'s':''))}</div><div class="sub">Aim ${e.aim}</div></div><div class="acts"><button class="ib" data-act="up" data-i="${i}" aria-label="Move ${e.n} up"${i?'':' disabled'}>↑</button><button class="ib eb" data-act="edit" data-id="${id}" aria-expanded="${op}">${op?'Done':'Edit'}</button><button class="ib" data-act="rm" data-i="${i}" aria-label="Remove ${e.n}">×</button></div>${op?`<div class="ed">${st('w','Work',fT(f.w),'Less work time','More work time')}${st('r','Rest',fT(f.r),'Less rest time','More rest time')}${st('k','Sets',f.k,'Fewer sets','More sets')}<div class="edf"><span class="sub">Changes apply to ${e.n} only.</span><button class="btn" data-act="oreset" data-id="${id}"${Object.keys(o).length?'':' disabled'}>Use default timer</button></div></div>`:''}</li>`}).join(''):'<li class="empty">No exercises yet. Add one below or from the Exercises tab.</li>';
+    return `<li class="row"><div class="mini" data-fig="${id}"></div><div><div class="nm">${i+1}. <span class="xn" data-act="lang">${nm(e)}</span></div><div class="sub">${v('w',fT(f.w)+' work')} · ${v('r',fT(f.r)+' rest')} · ${v('k',f.k+' set'+(f.k>1?'s':''))}</div><div class="sub">Aim ${e.aim}</div></div><div class="acts"><button class="ib" data-act="up" data-i="${i}" aria-label="Move ${e.n} up"${i?'':' disabled'}>↑</button><button class="ib eb" data-act="edit" data-id="${id}" aria-expanded="${op}">${op?'Done':'Edit'}</button><button class="ib" data-act="rm" data-i="${i}" aria-label="Remove ${e.n}">×</button></div>${op?`<div class="ed">${st('w','Work',fT(f.w),'Less work time','More work time')}${st('r','Rest',fT(f.r),'Less rest time','More rest time')}${st('k','Sets',f.k,'Fewer sets','More sets')}<div class="edf"><span class="sub">Changes apply to ${nm(e)} only.</span><button class="btn" data-act="oreset" data-id="${id}"${Object.keys(o).length?'':' disabled'}>Use default timer</button></div></div>`:''}</li>`}).join(''):'<li class="empty">No exercises yet. Add one below or from the Exercises tab.</li>';
   L.querySelectorAll('[data-fig]').forEach(h=>mk(h,EXM[h.dataset.fig]));
   renderPanel();renderHist();
 }
@@ -572,13 +580,13 @@ function renderPanel(){
 function renderHist(){
   $('#hist').innerHTML=S.hist.length?`<b>Recent workouts</b><ul>${S.hist.slice(0,5).map(h=>`<li><span>${esc(h.n)}</span><span>${esc(h.d)} · ${esc(h.t)}</span></li>`).join('')}</ul>`:'Finished workouts show up here.';
 }
-$('#addSel').innerHTML=CATS.map(c=>`<optgroup label="${c}">${EX.filter(e=>e.c===c).map(e=>`<option value="${e.id}">${e.n}</option>`).join('')}</optgroup>`).join('');
+const fillSel=()=>{const v=$('#addSel').value;$('#addSel').innerHTML=CATS.map(c=>`<optgroup label="${c}">${EX.filter(e=>e.c===c).map(e=>`<option value="${e.id}">${nm(e)}</option>`).join('')}</optgroup>`).join('');if(v)$('#addSel').value=v};fillSel();
 
 let cat='All',libDone=false;
 function renderL(){
   $('#filters').innerHTML=['All',...CATS].map(c=>`<button class="chip" data-act="cat" data-c="${c}" aria-pressed="${c===cat}">${c}</button>`).join('');
   const list=EX.filter(e=>cat==='All'||e.c===cat);
-  $('#lib').innerHTML=list.map(e=>{const on=S.l.includes(e.id);return `<article class="card"><div class="tile" data-fig="${e.id}"></div><div class="bd"><div><span class="tag">${e.c}</span></div><h2>${e.n}</h2><div class="sub">${e.t==='hold'?'Hold':'Reps'} · ${e.aim}</div><ol>${e.cues.map(c=>`<li>${c}</li>`).join('')}</ol><p class="easy"><b>Easier:</b> ${e.easy}</p><button class="btn" data-act="tog" data-id="${e.id}" aria-pressed="${on}">${on?'In workout':'Add to workout'}</button></div></article>`}).join('');
+  $('#lib').innerHTML=list.map(e=>{const on=S.l.includes(e.id);return `<article class="card"><div class="tile" data-fig="${e.id}"></div><div class="bd"><div><span class="tag">${e.c}</span></div><h2><span class="xn" data-act="lang">${nm(e)}</span></h2><div class="sub">${e.t==='hold'?'Hold':'Reps'} · ${e.aim}</div><ol>${e.cues.map(c=>`<li>${c}</li>`).join('')}</ol><p class="easy"><b>Easier:</b> ${e.easy}</p><button class="btn" data-act="tog" data-id="${e.id}" aria-pressed="${on}">${on?'In workout':'Add to workout'}</button></div></article>`}).join('');
   $('#lib').querySelectorAll('[data-fig]').forEach(h=>mk(h,EXM[h.dataset.fig]));
   libDone=true;
 }
@@ -604,8 +612,8 @@ const sRest=at=>{chime(523,at,1.8,.28);chime(392,at+.45,2.2,.24)};
 const sDone=()=>{chime(1047,0,1.1,.42);chime(1319,.32,1.1,.42);chime(1568,.64,1.6,.45)};
 // two small warning ticks at 2 s and 1 s before every switch between work and rest
 const sTick=()=>beep(1000,.07,0,'sine',0,.22);
-function say(t){if(!S.snd)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.05;speechSynthesis.speak(u)}catch(e){}}
-// ---------- Seoul Sunrise music ----------
+function say(t){if(!S.snd)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.05;if(/[가-힣]/.test(t))u.lang='ko-KR';speechSynthesis.speak(u)}catch(e){}}
+// ---------- warm-up music ----------
 // An original, upbeat march written for this app (the 1977 recording is still under copyright).
 const SONG=(()=>{
   const M=[[[72,1],[76,1],[79,2],[79,1],[81,1],[79,2]],[[77,1],[81,1],[84,2],[81,1],[79,1],[77,2]],[[74,1],[79,1],[83,2],[81,1],[79,1],[77,1],[74,1]],[[76,2],[72,2],[67,2],[0,2]],
@@ -683,20 +691,20 @@ function enter(i,quiet){
   R.idx=i;const p=R.ph[i];R.left=p.d;R.pb=Math.ceil(p.d);
   $('#run').dataset.ph=p.k;
   $('#rPh').textContent={prep:'Get ready',work:'Work',rest:'Rest'}[p.k];
-  $('#rName').textContent=p.e.vars?p.e.vars[p.e.flow?0:p.r%p.e.vars.length].n:p.e.n;
-  if(p.e.vars)$('#rPh').textContent+=' · '+p.e.n;
+  $('#rName').textContent=nm(p.e.vars?p.e.vars[p.e.flow?0:p.r%p.e.vars.length]:p.e);
+  if(p.e.vars)$('#rPh').textContent+=' · '+nm(p.e);
   $('#rMeta').textContent=p.k==='prep'?`${R.n} exercise${R.n>1?'s':''} · ${fmt(R.tot)}`:`Exercise ${p.i+1}/${R.n}`;
   $('#rSet').innerHTML=p.k==='prep'?'':`<b>Set ${p.r+1}/${p.kk}</b>`+(p.kk<=12?`<span class="dots">${Array.from({length:p.kk},(_,j)=>`<i class="${j<p.r?'d':j===p.r?'c':''}"></i>`).join('')}</span>`:'');
-  if(p.k==='work'){const nx=R.ph.slice(i+1).find(x=>x.k==='work');$('#rNext').textContent=nx?(nx.i===p.i?'':'Up next: '+nx.e.n):'Last one. Finish strong.'}
+  if(p.k==='work'){const nx=R.ph.slice(i+1).find(x=>x.k==='work');$('#rNext').textContent=nx?(nx.i===p.i?'':'Up next: '+nm(nx.e)):'Last one. Finish strong.'}
   else $('#rNext').textContent=''; // the exercise name above already says what's coming; "Up next" only shows during the last set before a new exercise
   RF=mk($('#rFig'),p.k==='rest'?REST:p.e,p.k==='work'?1:.6,p.e.flow?0:p.r);RF.lock=true;RF.paused=!R.on;
   if(p.k==='work'&&p.e.flow&&R.on)musicOn();else musicOff();
   if(!quiet){
   const prev=R.ph[i-1],off=prev&&prev.k==='work'&&prev.r===prev.kk-1&&p.k!=='prep'?(sDone(),1):0;
-  if(p.k==='work'){sWork(off);if(p.r===0)setTimeout(()=>say(p.e.n),off*1000+450)}
+  if(p.k==='work'){sWork(off);if(p.r===0)setTimeout(()=>say(nm(p.e)),off*1000+450)}
   else if(p.k==='rest'&&!off)sRest(0); // after the end-of-exercise chimes, skip the rest chime
-  if(p.k==='work')notify(`Work · ${p.e.n}`,`Set ${p.r+1}/${p.kk} · ${fT(p.d)} · Exercise ${p.i+1}/${R.n}`);
-  else if(p.k==='rest')notify(`Rest · ${fT(p.d)}`,`Next: ${p.e.n}, set ${p.r+1}/${p.kk}`);
+  if(p.k==='work')notify(`Work · ${nm(p.e)}`,`Set ${p.r+1}/${p.kk} · ${fT(p.d)} · Exercise ${p.i+1}/${R.n}`);
+  else if(p.k==='rest')notify(`Rest · ${fT(p.d)}`,`Next: ${nm(p.e)}, set ${p.r+1}/${p.kk}`);
   }
   paint();
 }
@@ -705,7 +713,7 @@ function paint(){
   $('#rTime').textContent=fmt(Math.max(0,Math.ceil(R.left)));
   let t='Starting soon';
   if(p.k==='work'&&p.e.flow){const V=p.e.vars,mi=Math.min(V.length-1,Math.floor((p.d-R.left)/(p.d/V.length)));
-    if(RF.vi!==mi){RF.vi=mi;RF.cur=V[mi];RF.acc=0;$('#rName').textContent=V[mi].n;if(mi)say(V[mi].n)}
+    if(RF.vi!==mi){RF.vi=mi;RF.cur=V[mi];RF.acc=0;$('#rName').textContent=nm(V[mi]);if(mi)say(nm(V[mi]))}
     t=`Move ${mi+1}/${V.length}`}
   else if(p.k==='work')t=p.e.t==='hold'?'':`Rep ${Math.floor(RF.acc/RF.cur.cyc)+1}`+(p.e.vars?'':` · aim ${p.e.aim}`);
   else if(p.k==='rest')t='Sit, relax and breathe slowly';
@@ -763,6 +771,9 @@ document.addEventListener('click',ev=>{
   else if(a==='oreset'){delete S.ov[b.dataset.id];renderW()}
   else if(a==='cat'){cat=b.dataset.c;renderL()}
   else if(a==='tog'){const id=b.dataset.id,j=S.l.indexOf(id);j<0?S.l.push(id):S.l.splice(j,1);const on=j<0;b.setAttribute('aria-pressed',on);b.textContent=on?'In workout':'Add to workout';edited()}
+  else if(a==='lang'){S.ko=!S.ko;save();renderW();fillSel();if(libDone)renderL();for(const f of figs)if(f.lab)f.lab.textContent=nm(f.cur);
+    if(R&&!R.fin){const p=R.ph[R.idx];$('#rName').textContent=nm(p.k==='work'&&p.e.vars?RF.cur:p.e.vars?p.e.vars[p.e.flow?0:p.r%p.e.vars.length]:p.e);$('#rPh').textContent={prep:'Get ready',work:'Work',rest:'Rest'}[p.k]+(p.e.vars?' · '+nm(p.e):'');
+      const nx=p.k==='work'&&R.ph.slice(R.idx+1).find(x=>x.k==='work');if(nx&&nx.i!==p.i)$('#rNext').textContent='Up next: '+nm(nx.e)}}
   else if(a==='start')startRun();
   else if(a==='pause')pause();
   else if(a==='skip'&&R&&!R.fin){R.idx+1<R.ph.length?enter(R.idx+1):finish()}
@@ -792,7 +803,7 @@ function loop(now){
     if(f.paused||(R&&f!==RF)||!f.host.getClientRects().length)continue;
     f.acc+=dt*f.sp;
     // mixed exercises cycle through their moves in lists; the timer locks one move per set
-    if(f.ex.vars&&!f.lock&&f.acc>Math.max(f.cur.cyc*2,3)){f.vi=(f.vi+1)%f.ex.vars.length;f.cur=f.ex.vars[f.vi];f.acc=0;if(f.lab)f.lab.textContent=f.cur.n}
+    if(f.ex.vars&&!f.lock&&f.acc>Math.max(f.cur.cyc*2,3)){f.vi=(f.vi+1)%f.ex.vars.length;f.cur=f.ex.vars[f.vi];f.acc=0;if(f.lab)f.lab.textContent=nm(f.cur)}
     draw(f);
   }
   runClock();
