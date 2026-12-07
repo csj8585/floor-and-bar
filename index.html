@@ -6,6 +6,9 @@
 <meta name="theme-color" content="#ff5b1f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Floor and Bar</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -768,6 +771,7 @@ function loop(now){
   requestAnimationFrame(loop);
 }
 renderW();route();requestAnimationFrame(loop);
+try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 }
 </script>
 </body>
