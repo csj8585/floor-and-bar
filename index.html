@@ -25,6 +25,9 @@
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
 button{font:inherit;color:inherit;cursor:pointer}
+/* iPhone: no double-tap zoom or text selection when buttons are tapped quickly (pinch zoom still works) */
+html,body,button,label,input,select,.fg,.xn,.run{touch-action:manipulation}
+button,label,.fg,.xn,.run,.chip,.ib{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--rest);outline-offset:2px}
 .top{background:var(--go);color:#111;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding:max(12px,env(safe-area-inset-top,0px)) max(5vw,16px) 12px}
 .fg{cursor:pointer}
